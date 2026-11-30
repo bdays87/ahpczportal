@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Banktransaction;
 use App\Models\Customerprofession;
 use App\Models\Invoice;
+use App\Models\Receipt;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -188,6 +190,88 @@ class SageConnectorController extends Controller
     }
 
     /**
+     * GET /api/connector/receipts/pending
+     *
+     * Receipts of PAID invoices that are already in Sage and whose receipt has not been posted yet,
+     * so each can be posted and allocated to its Sage invoice. One line per receipt: a part payment or an
+     * invoice settled from several deposits gives several receipts.
+     * Query: since (datetime, default 7 days ago), limit, codes. externalId is unique per receipt.
+     */
+    public function getPendingReceipts(Request $request)
+    {
+        try {
+            $sinceDate = Carbon::parse($request->input('since', Carbon::now()->subDays(7)->toIso8601String()));
+            $limit = min(max((int) $request->input('limit', 100), 1), 500);
+            $codes = $this->codes($request);
+
+            $receipts = Receipt::query()
+                ->with('invoice.currency', 'currency', 'suspense')
+                ->where('created_at', '>=', $sinceDate)
+                ->where('amount', '>', 0)
+                ->whereHas('invoice', function ($query) use ($codes) {
+                    $query->where('status', 'PAID')
+                        ->where('sage_sync_status', 'SYNCED')
+                        ->whereNotNull('sage_invoice_number')
+                        ->when($codes, fn ($q) => $q->whereHas('customer.customerprofessions', fn ($c) => $c->whereIn('sage_customer_code', $codes)));
+                })
+                ->where(fn ($query) => $this->pendingOrRetryable($query))
+                ->orderByRaw("CASE WHEN sage_sync_status = 'FAILED' THEN 1 ELSE 0 END")
+                ->orderBy('id')
+                ->limit($limit)
+                ->get()
+                ->map(function ($receipt) use ($codes) {
+                    $profession = Customerprofession::where('customer_id', $receipt->invoice->customer_id)
+                        ->where('sage_sync_status', 'SYNCED')
+                        ->whereNotNull('sage_customer_code')
+                        ->when($codes, fn ($q) => $q->whereIn('sage_customer_code', $codes))
+                        ->orderBy('id')
+                        ->first();
+
+                    if (! $profession) {
+                        return null;
+                    }
+
+                    return [
+                        'externalId' => 'RCT-'.$receipt->id,
+                        'receiptNumber' => $receipt->receipt_number,
+                        'customerCode' => $profession->sage_customer_code,
+                        'invoiceNumber' => $receipt->invoice->invoice_number,
+                        'sageInvoiceNumber' => $receipt->invoice->sage_invoice_number,
+                        'receiptDate' => $receipt->created_at->toIso8601String(),
+                        'amount' => (float) $receipt->amount,
+                        'currency' => $receipt->currency->name ?? null,
+                        'invoiceCurrency' => $receipt->invoice->currency->name ?? null,
+                        // where the money came from, e.g. BANK, PAYNOW, CASH
+                        'paymentMethod' => $receipt->suspense ? strtoupper((string) $receipt->suspense->source) : null,
+                        'reference' => $this->paymentReference($receipt),
+                    ];
+                })
+                ->filter()
+                ->values();
+
+            return response()->json($receipts);
+        } catch (\Exception $e) {
+            Log::error('SageConnector: getPendingReceipts failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+
+            return response()->json(['error' => 'Internal server error'], 500);
+        }
+    }
+
+    /** For bank money, the bank's own reference helps the accountant match it; otherwise the receipt number. */
+    private function paymentReference(Receipt $receipt): string
+    {
+        $suspense = $receipt->suspense;
+        if ($suspense && strtolower((string) $suspense->source) === 'bank') {
+            $transaction = Banktransaction::find($suspense->source_id);
+            if ($transaction) {
+                return trim($transaction->statement_reference.' '.$transaction->source_reference);
+            }
+        }
+
+        return (string) $receipt->receipt_number;
+    }
+
+    /**
      * POST /api/connector/ack
      *
      * Receives acknowledgment of sync success/failure from Sage.
@@ -197,14 +281,27 @@ class SageConnectorController extends Controller
         try {
             $validated = $request->validate([
                 'externalId' => 'required|string',
-                'kind' => 'required|string|in:customer,order',
+                'kind' => 'required|string|in:customer,order,receipt',
                 'success' => 'required|boolean',
                 'sageReference' => 'nullable|string',
                 'errorMessage' => 'nullable|string',
                 'processedUtc' => 'required|date',
             ]);
 
-            if ($validated['kind'] === 'customer') {
+            if ($validated['kind'] === 'receipt') {
+                $receipt = preg_match('/^RCT-(\d+)$/', $validated['externalId'], $m) ? Receipt::find($m[1]) : null;
+
+                if ($receipt) {
+                    $receipt->forceFill([
+                        'sage_sync_status' => $validated['success'] ? 'SYNCED' : 'FAILED',
+                        'sage_receipt_number' => $validated['sageReference'] ?? $receipt->sage_receipt_number,
+                        'sage_sync_error' => $validated['errorMessage'] ?? null,
+                        'sage_synced_at' => Carbon::parse($validated['processedUtc']),
+                    ])->save();
+                } else {
+                    Log::warning('SageConnector: Receipt not found for ack', ['externalId' => $validated['externalId']]);
+                }
+            } elseif ($validated['kind'] === 'customer') {
                 $profession = $this->findProfessionByCode($validated['externalId']);
 
                 if ($profession) {

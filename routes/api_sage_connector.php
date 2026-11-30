@@ -25,6 +25,9 @@ Route::prefix('api/connector')->middleware(VerifySageConnectorApiKey::class)->gr
     Route::get('/orders/pending', [SageConnectorController::class, 'getPendingOrders'])
          ->name('connector.orders.pending');
     
+    Route::get('/receipts/pending', [SageConnectorController::class, 'getPendingReceipts'])
+         ->name('connector.receipts.pending');
+
     // ACK endpoint - Connector acknowledges sync results
     Route::post('/ack', [SageConnectorController::class, 'receiveAck'])
          ->name('connector.ack');
