@@ -33,7 +33,11 @@ php artisan migrate --path=database/migrations/2026_11_16_000004_create_invoice_
 php artisan migrate --path=database/migrations/2026_11_21_000001_create_whatsapp_tables.php --force
 php artisan migrate --path=database/migrations/2026_11_23_000001_create_audit_logs_table.php --force
 php artisan migrate --path=database/migrations/2026_11_23_000002_add_username_to_users_table.php --force
+php artisan migrate --path=database/migrations/2026_11_30_000001_add_sage_sync_fields_to_receipts.php --force
 ```
+
+Step 10 (`2026_11_30_000001_add_sage_sync_fields_to_receipts.php`) adds four nullable columns to `receipts`
+so receipts can be tracked when they are posted to Sage (`GET /api/connector/receipts/pending`).
 
 Do step 8 before the new code goes live: once the code is deployed, every change tries to write to `audit_logs`
 (if the table is missing the change still goes through, but nothing is recorded and the error is logged).
