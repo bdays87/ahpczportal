@@ -50,6 +50,10 @@
                 @endif
                 <x-button label="Edit" icon="o-pencil" class="btn-xs btn-outline"
                     wire:click="openedit({{ $import->id }})" spinner />
+                @can('customers.access')
+                    <x-button label="Machines ({{ $import->machines_count }})" icon="o-cpu-chip" class="btn-xs btn-outline"
+                        link="{{ route('institutionmachines.show', $import->id) }}" />
+                @endcan
             </div>
         @endscope
 

@@ -172,6 +172,7 @@ Route::group([
     Route::get('/auditlogs', \App\Livewire\Admin\Auditlogs::class)->name('auditlogs.index');
     Route::get('/accreditations', \App\Livewire\Admin\Accreditations::class)->name('accreditations.index');
     Route::get('/machines',\App\Livewire\Admin\Machines::class)->name('machines.index');
+    Route::get('/datamanagement/institutions/{id}/machines', \App\Livewire\Admin\Institutionmachines::class)->name('institutionmachines.show');
     Route::get('/customer-contacts', \App\Livewire\Admin\Customercontactreport::class)->name('customercontactreport.index');
     Volt::route('/historicaldataapprovals', Historicaldataapprovals::class)->name('historicaldataapprovals.index');
     Route::get('/admin/create-historical-data', \App\Livewire\Admin\Createhistoricaldata::class)->name('admin.create-historical-data');

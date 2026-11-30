@@ -23,6 +23,9 @@ class Practitionermachines extends Component
 
     public $customerprofession_id = null;
 
+    /** Institution (data management record) when listing one institution's machines. */
+    public $institution_id = null;
+
     public $search = '';
 
     public $statusfilter = '';
@@ -71,7 +74,8 @@ class Practitionermachines extends Component
     private function scoped()
     {
         return Practitionermachine::query()
-            ->when($this->customer, fn ($q) => $q->where('customer_id', $this->customer->id));
+            ->when($this->customer, fn ($q) => $q->where('customer_id', $this->customer->id))
+            ->when($this->institution_id, fn ($q) => $q->where('institution_import_id', $this->institution_id));
     }
 
     public function openmodal($id = null)
@@ -136,7 +140,10 @@ class Practitionermachines extends Component
         ]);
 
         $customerId = $this->customer ? $this->customer->id : $this->machine_customer_id;
-        if (! $customerId) {
+        // An institution's machine does not need a named practitioner
+        $institutionId = $this->institution_id
+            ?: ($this->machine_id ? $this->scoped()->where('id', $this->machine_id)->value('institution_import_id') : null);
+        if (! $customerId && ! $institutionId) {
             $this->addError('machine_customer_id', 'Please select the practitioner.');
 
             return;
@@ -165,6 +172,10 @@ class Practitionermachines extends Component
                 'uuid' => Str::uuid()->toString(),
                 'customer_id' => $customerId,
                 'customerprofession_id' => $this->customerprofession_id,
+                'institution_import_id' => $this->institution_id,
+                'otherapplication_id' => $this->institution_id
+                    ? \App\Models\Otherapplicationinstitutionimport::whereKey($this->institution_id)->value('otherapplication_id')
+                    : null,
                 'created_by' => Auth::id(),
             ]);
         }
@@ -186,7 +197,7 @@ class Practitionermachines extends Component
         $search = trim((string) $this->search);
 
         $machines = $this->scoped()
-            ->with('customer')
+            ->with('customer', 'institution')
             ->when($this->statusfilter, fn ($q) => $q->where('status', $this->statusfilter))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($w) use ($search) {
@@ -195,7 +206,8 @@ class Practitionermachines extends Component
                         ->orWhere('model', 'like', "%{$search}%")
                         ->orWhere('serial_number', 'like', "%{$search}%")
                         ->orWhere('asset_tag', 'like', "%{$search}%")
-                        ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$search}%")
+                        ->orWhereHas('institution', fn ($i) => $i->where('tradename', 'like', "%{$search}%"))
+                        ->orWhereHas('customer',fn ($c) => $c->where('name', 'like', "%{$search}%")
                             ->orWhere('surname', 'like', "%{$search}%")
                             ->orWhere('regnumber', 'like', "%{$search}%"));
                 });
