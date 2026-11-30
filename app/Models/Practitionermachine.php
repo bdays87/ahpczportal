@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Practitionermachine extends Model
 {
     protected $fillable = [
-        'uuid', 'customer_id', 'customerprofession_id', 'otherapplication_id',
+        'uuid', 'customer_id', 'customerprofession_id', 'otherapplication_id', 'institution_import_id',
         'name', 'make', 'model', 'serial_number', 'asset_tag', 'location',
         'date_from', 'date_to', 'status', 'notes', 'created_by',
     ];
@@ -25,6 +25,11 @@ class Practitionermachine extends Model
     public function customerprofession()
     {
         return $this->belongsTo(Customerprofession::class);
+    }
+
+    public function institution()
+    {
+        return $this->belongsTo(Otherapplicationinstitutionimport::class, 'institution_import_id');
     }
 
     public function otherapplication()

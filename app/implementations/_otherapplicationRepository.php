@@ -136,11 +136,22 @@ class _otherapplicationRepository implements iotherapplicationInterface
                           $q3->where('name', 'like', '%'.$search.'%')
                              ->orWhere('surname', 'like', '%'.$search.'%')
                              ->orWhere('regnumber', 'like', '%'.$search.'%');
+                      })
+                      // services and tests the institution offers
+                      ->orWhereHas('instservices', function ($q4) use ($search) {
+                          $this->offeredservices($q4)->where(function ($w) use ($search) {
+                              $w->where('name', 'like', '%'.$search.'%')
+                                ->orWhere('description', 'like', '%'.$search.'%');
+                          });
                       });
                 });
             })
+            // every institution offering the chosen service (or sub-test)
             ->when($service, function ($query) use ($service) {
-                return $query->where('service', $service);
+                return $query->where(function ($q) use ($service) {
+                    $q->where('service', $service)
+                      ->orWhereHas('instservices', fn ($s) => $this->offeredservices($s)->where('name', $service));
+                });
             })
             ->when($province_id, function ($query) use ($province_id) {
                 return $query->whereHas('customer', function ($q) use ($province_id) {
@@ -157,14 +168,26 @@ class _otherapplicationRepository implements iotherapplicationInterface
             ->paginate(12);
     }
 
+    /** Services that count as offered: anything not switched off. */
+    private function offeredservices($query)
+    {
+        return $query->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'INACTIVE'));
+    }
+
+    /** Every service and sub-test offered by approved institutions, once each, A to Z. */
     public function getserviceoptions()
     {
-        return $this->otherapplication
-            ->where('status', 'APPROVED')
-            ->where('tradename', '!=', null)
-            ->whereNotNull('service')
-            ->distinct()
-            ->pluck('service');
+        $approved = fn () => $this->otherapplication->newQuery()->where('status', 'APPROVED')->whereNotNull('tradename');
+
+        $legacy = $approved()->whereNotNull('service')->distinct()->pluck('service');
+
+        // When no services were captured, the institution's own name was stored as its service: leave those out
+        $names = $approved()->with(['instservices' => fn ($q) => $this->offeredservices($q)])->get(['id', 'tradename'])
+            ->flatMap(fn ($application) => $application->instservices->pluck('name')
+                ->reject(fn ($name) => mb_strtolower(trim($name)) === mb_strtolower(trim($application->tradename))));
+
+        return $legacy->concat($names)->map(fn ($name) => trim((string) $name))->filter()
+            ->unique(fn ($name) => mb_strtolower($name))->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
     }
     public  function update($id, $data){
         try{

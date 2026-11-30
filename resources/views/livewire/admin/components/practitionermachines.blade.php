@@ -1,19 +1,25 @@
 <div>
-    <x-card title="Machines used" subtitle="Equipment practitioners have used, with the period of use. Records are kept even when a machine is no longer in use." separator class="mt-5 border-2 border-gray-200">
+    <x-card title="Machines used" subtitle="{{ $institution_id ? 'Equipment at this institution, with the period of use.' : 'Equipment practitioners have used, with the period of use.' }} Records are kept even when a machine is no longer in use." separator class="mt-5 border-2 border-gray-200">
         <x-slot:menu>
-            @unless($customer)
-                <x-input placeholder="Search machine, serial no, practitioner" wire:model.live.debounce.400ms="search" icon="o-magnifying-glass" class="input-sm" />
-                <x-select wire:model.live="statusfilter" placeholder="All statuses" option-label="name" option-value="id"
-                    :options="[['id'=>'IN_USE','name'=>'In use'],['id'=>'NOT_IN_USE','name'=>'Not in use']]" class="select-sm" />
-            @endunless
             <x-button label="Add machine" icon="o-plus" class="btn-sm btn-primary" wire:click="openmodal" />
         </x-slot:menu>
+
+        @unless($customer)
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3">
+                <div class="md:col-span-2">
+                    <x-input placeholder="Search machine, serial no, practitioner or institution" wire:model.live.debounce.400ms="search" icon="o-magnifying-glass" />
+                </div>
+                <x-select wire:model.live="statusfilter" placeholder="All statuses" option-label="name" option-value="id"
+                    :options="[['id'=>'IN_USE','name'=>'In use'],['id'=>'NOT_IN_USE','name'=>'Not in use']]" />
+            </div>
+        @endunless
 
         <div class="overflow-x-auto">
             <table class="table table-zebra">
                 <thead>
                     <tr>
                         @unless($customer) <th>Practitioner</th> @endunless
+                        @if(! $customer && ! $institution_id) <th>Institution</th> @endif
                         <th>Machine</th>
                         <th>Make / Model</th>
                         <th>Serial no</th>
@@ -33,6 +39,9 @@
                                     <div class="text-xs text-gray-400">{{ $machine->customer->regnumber ?? '' }}</div>
                                 </td>
                             @endunless
+                            @if(! $customer && ! $institution_id)
+                                <td>{{ $machine->institution->tradename ?? '—' }}</td>
+                            @endif
                             <td>{{ $machine->name }}</td>
                             <td>{{ trim($machine->make.' '.$machine->model) ?: '—' }}</td>
                             <td>{{ $machine->serial_number ?: '—' }}</td>
@@ -59,7 +68,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="text-center text-gray-400">No machines recorded.</td></tr>
+                        <tr><td colspan="10"class="text-center text-gray-400">No machines recorded.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -70,7 +79,7 @@
     <x-modal wire:model="modal" title="{{ $machine_id ? 'Edit machine' : 'Add machine' }}" separator box-class="max-w-2xl">
         @unless($customer)
             <div class="mb-3">
-                <p class="text-xs text-gray-500 uppercase font-medium mb-1">Practitioner</p>
+                <p class="text-xs text-gray-500 uppercase font-medium mb-1">Practitioner{{ $institution_id ? ' (optional)' : '' }}</p>
                 @if($machine_customer_id)
                     <div class="flex items-center justify-between border border-gray-200 rounded-lg px-3 py-2">
                         <span>{{ $machine_customer_name }}</span>

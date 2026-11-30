@@ -9,7 +9,7 @@
             <div style="max-width:540px;margin:0 auto;position:relative;">
                 <span style="position:absolute;left:16px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:15px;">&#128269;</span>
                 <input wire:model.live.debounce.300ms="search"
-                    placeholder="Search institution name, owner or practitioner..."
+                    placeholder="Search a service or test, institution or practitioner..."
                     style="width:100%;padding:14px 16px 14px 46px;border-radius:50px;border:none;font-size:14px;outline:none;box-shadow:0 4px 20px rgba(0,0,0,.25);box-sizing:border-box;color:#1e293b;" />
             </div>
         </div>
@@ -29,7 +29,7 @@
                 </select>
             </div>
             <div style="flex:1;min-width:150px;">
-                <label style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.8px;display:block;margin-bottom:6px;">Service Type</label>
+                <label style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.8px;display:block;margin-bottom:6px;">Service offered</label>
                 <select wire:model.live="servicefilter" style="width:100%;padding:9px 12px;border-radius:9px;border:1.5px solid #e2e8f0;font-size:13px;color:#374151;background:#fff;outline:none;">
                     <option value="">All Services</option>
                     @foreach($serviceoptions as $svc)
@@ -99,9 +99,24 @@
                     </div>
 
                     {{-- Service pills (with sub-test counts) --}}
+                    @php
+                        // Show the services that match what is being searched for first
+                        $wanted = mb_strtolower(trim($servicefilter ?: $search));
+                        $matches = fn ($s) => $wanted !== '' && (str_contains(mb_strtolower($s->name), $wanted)
+                            || $s->subtests->contains(fn ($t) => str_contains(mb_strtolower($t->name), $wanted)));
+                        $shownservices = $inst->services->sortByDesc(fn ($s) => $matches($s) ? 1 : 0)->take(3);
+                        $offered = $wanted === '' ? collect() : $inst->instservices
+                            ->filter(fn ($s) => $s->status !== 'INACTIVE'
+                                && str_contains(mb_strtolower($s->name), $wanted)
+                                && mb_strtolower(trim($s->name)) !== mb_strtolower(trim($inst->tradename)))
+                            ->pluck('name')->unique()->take(4);
+                    @endphp
+                    @if($offered->isNotEmpty())
+                    <p style="font-size:11px;color:#15803d;font-weight:700;margin:0 0 8px;">&#10003; Offers: {{ $offered->implode(', ') }}</p>
+                    @endif
                     @if($svcCount)
                     <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px;">
-                        @foreach($inst->services->take(3) as $svc)
+                        @foreach($shownservices as $svc)
                         <span style="font-size:10px;background:#eff6ff;color:#2563eb;padding:3px 9px;border-radius:20px;font-weight:600;border:1px solid #bfdbfe;">
                             {{ $svc->name }}@if($svc->subtests->count()) <span style="color:#1e40af;font-weight:700;">&middot; {{ $svc->subtests->count() }}</span>@endif
                         </span>

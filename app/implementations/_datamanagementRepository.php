@@ -884,7 +884,8 @@ public function importinstitutions($path)
 public function getallinstitutionimports($search = null)
 {
     return Otherapplicationinstitutionimport::with('customer')
-        ->when($search, function ($query) use ($search) {
+        ->withCount('machines')
+        ->when($search,function ($query) use ($search) {
             return $query->where('tradename', 'like', '%'.$search.'%')
                 ->orWhere('registration_no', 'like', '%'.$search.'%')
                 ->orWhere('email', 'like', '%'.$search.'%')
@@ -1040,6 +1041,9 @@ public function assigninstitutionimport($id, $data)
             'status' => 'PAID',
             'year' => $period,
         ]);
+
+        // Machines recorded while the institution was still pending now belong to the published record too
+        \App\Models\Practitionermachine::where('institution_import_id', $import->id)->update(['otherapplication_id' => $otherapplication->id]);
 
         $import->update([
             'customer_id' => $incharge->id,

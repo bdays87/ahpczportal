@@ -34,7 +34,13 @@ php artisan migrate --path=database/migrations/2026_11_21_000001_create_whatsapp
 php artisan migrate --path=database/migrations/2026_11_23_000001_create_audit_logs_table.php --force
 php artisan migrate --path=database/migrations/2026_11_23_000002_add_username_to_users_table.php --force
 php artisan migrate --path=database/migrations/2026_11_30_000001_add_sage_sync_fields_to_receipts.php --force
+php artisan migrate --path=database/migrations/2026_11_30_000002_add_institution_to_practitionermachines.php --force
 ```
+
+Step 11 (`2026_11_30_000002_add_institution_to_practitionermachines.php`) lets machines be recorded on an
+institution: it adds a nullable `institution_import_id` column to `practitionermachines` and makes
+`customer_id` optional there. It needs step 3 first. Run it straight after pulling the code, because the
+Data management > Institutions list fails without that column.
 
 Step 10 (`2026_11_30_000001_add_sage_sync_fields_to_receipts.php`) adds four nullable columns to `receipts`
 so receipts can be tracked when they are posted to Sage (`GET /api/connector/receipts/pending`).
