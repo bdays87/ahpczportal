@@ -38,6 +38,22 @@ php artisan migrate --path=database/migrations/2026_11_30_000002_add_institution
 php artisan migrate --path=database/migrations/2026_11_30_000003_add_sagesync_submodule.php --force
 php artisan migrate --path=database/migrations/2026_11_30_000004_add_financereports_submodule.php --force
 php artisan migrate --path=database/migrations/2026_12_01_000001_add_transactions_to_customer_sage_statements.php --force
+php artisan migrate --path=database/migrations/2026_12_02_000001_create_activity_tracking_tables.php --force
+```
+
+Step 15 (`2026_12_02_000001_create_activity_tracking_tables.php`) creates `login_histories` and `page_visits`, adds
+`login_history_id`, `device` and `location` to `audit_logs`, and adds the "Login history" and "Finance Audit" menu items.
+It needs step 8. Optional `.env` settings (run `php artisan config:cache` after changing them):
+
+```
+SESSION_IDLE_MINUTES=15            # sign out after this many minutes without activity; 0 = off
+TRACK_BROWSER_LOCATION=true        # ask the user's browser for its position (needs https)
+GEOIP_URL=                         # town and country from the IP, e.g. https://ipwho.is/{ip}
+                                   # (each user's public IP address is then sent to that service)
+AUDIT_TIMEZONE=Africa/Harare
+OFFICE_HOURS_FROM=7
+OFFICE_HOURS_TO=18
+TRUSTED_PROXIES=                   # only if a proxy or Cloudflare sits in front of the site
 ```
 
 Step 14 (`2026_12_01_000001_add_transactions_to_customer_sage_statements.php`) powers the "Sage Statement" tab on the

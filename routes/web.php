@@ -90,6 +90,9 @@ Volt::route('/compliancereport', Practitionerlist::class)->name('practitionerlis
 Volt::route('/institutions', Institutions::class)->name('institutions.public');
 Volt::route('/registeredinstitutions', Registeredinstitutions::class)->name('registeredinstitutions.index');
 Volt::route('/checktransaction/{uuid}', Checktransactions::class)->name('checktransaction');
+// Reports from the page script (activity, time on page, device, position) and the inactivity sign-out
+Route::post('/activity/ping', [\App\Http\Controllers\ActivityController::class, 'ping'])->middleware('throttle:60,1')->name('activity.ping');
+Route::post('/activity/idle', [\App\Http\Controllers\ActivityController::class, 'idle'])->name('activity.idle');
 // Public practitioner guide (no login needed) and its PDF download
 Route::get('/guide', [\App\Http\Controllers\GuideController::class, 'show'])->name('guide.index');
 Route::get('/guide/download', [\App\Http\Controllers\GuideController::class, 'download'])->name('guide.download');
@@ -176,6 +179,10 @@ Route::group([
     Volt::route('/voting', ElectionVoting::class)->name('voting.elections');
     Volt::route('/datamanagement', Datamanagement::class)->name('datamanagement.index');
     Route::get('/auditlogs', \App\Livewire\Admin\Auditlogs::class)->name('auditlogs.index');
+    Route::get('/loginhistory', \App\Livewire\Admin\Loginhistories::class)->name('loginhistory.index');
+    Route::get('/mysignins', \App\Livewire\Admin\Loginhistories::class)->name('mysignins.index');
+    Route::get('/financeaudit', \App\Livewire\Admin\Financeaudit::class)->name('financeaudit.index');
+    Route::get('/financeaudit/download/{format}', [\App\Http\Controllers\FinanceDocumentController::class, 'financeAudit'])->whereIn('format', ['pdf', 'csv'])->name('financeaudit.download');
     Route::get('/accreditations', \App\Livewire\Admin\Accreditations::class)->name('accreditations.index');
     Route::get('/machines',\App\Livewire\Admin\Machines::class)->name('machines.index');
     Route::get('/datamanagement/institutions/{id}/machines', \App\Livewire\Admin\Institutionmachines::class)->name('institutionmachines.show');

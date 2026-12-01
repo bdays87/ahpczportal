@@ -72,5 +72,6 @@
 
     {{--  TOAST area --}}
     <x-toast />
+    @include('partials.activity-tracker')
 </body>
 </html>

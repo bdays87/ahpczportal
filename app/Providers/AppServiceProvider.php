@@ -21,11 +21,41 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Database\Connection::resolverFor('mariadb', fn ($connection, $database, $prefix, $config) => new \App\Audit\AuditedMariaDbConnection($connection, $database, $prefix, $config));
     }
 
+    /** One login history row per sign-in, with the device and place, closed on sign-out. */
+    private function registerLoginHistory(): void
+    {
+        $tracker = fn () => app(\App\Services\Tracking\SessionTracker::class);
+
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($e) use ($tracker) {
+            if ($e->guard === 'web') {
+                $tracker()->start($e->user);
+            }
+        });
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Failed::class, function ($e) use ($tracker) {
+            $identifier = request()->attributes->get('login_identifier') ?? $e->credentials['email'] ?? $e->credentials['username'] ?? null;
+            $tracker()->failed($identifier, $e->user);
+        });
+    }
+
     /** Sign-ins, sign-outs and failed sign-ins go in the audit log too. */
     private function registerAuditEvents(): void
     {
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, fn ($e) => \App\Audit\AuditWriter::event('login', null, $e->user));
-        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Logout::class, fn ($e) => $e->user ? \App\Audit\AuditWriter::event('logout', null, $e->user) : null);
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Logout::class, function ($e) {
+            if (! $e->user) {
+                return;
+            }
+            $reason = request()->attributes->get('logout_reason', 'user');
+            \App\Audit\AuditWriter::event('logout', match ($reason) {
+                'idle' => 'Signed out automatically after '.config('tracking.idle_minutes').' minutes without activity.',
+                'forced' => 'Session ended from the login history.',
+                default => null,
+            }, $e->user);
+            if ($e->guard === 'web') {
+                $tracker = app(\App\Services\Tracking\SessionTracker::class);
+                $tracker->end($tracker->current(), $reason);
+            }
+        });
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Failed::class, function ($e) {
             $who = $e->user ? ($e->user->username ?: $e->user->email) : ($e->credentials['email'] ?? $e->credentials['username'] ?? 'unknown');
             \App\Audit\AuditWriter::event('login_failed', 'Wrong password for: '.$who, $e->user);
@@ -109,7 +139,13 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::unguard();
 
+        // Only needed behind a load balancer or Cloudflare, so the user's own IP address is recorded
+        if ($proxies = config('tracking.trusted_proxies')) {
+            \Illuminate\Http\Middleware\TrustProxies::at($proxies);
+        }
+
         $this->registerWhatsappUpdates();
+        $this->registerLoginHistory(); // first, so the audit rows for a sign-in can point at it
         $this->registerAuditEvents();
 
         // @fileurl($path) — resolves file URL for current disk (public or s3)

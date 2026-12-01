@@ -20,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
         }
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Inactivity sign-out and login history on every web page
+        $middleware->web(append: [\App\Http\Middleware\TrackSession::class]);
         $middleware->alias([
             'verify.integration.signature' => VerifyIntegrationSignature::class,
             'sage.connector' => VerifySageConnectorApiKey::class,

@@ -8,6 +8,7 @@
     @endphp
     @include('pdf.finance.header', ['document' => $title, 'reference' => $period, 'logo' => $logo])
 
+    @if(count($totals))
     <table style="margin-bottom:10px; width:auto;">
         <tr>
             @foreach($totals as $currency => $total)
@@ -22,6 +23,7 @@
             @endforeach
         </tr>
     </table>
+    @endif
 
     <table class="grid" style="font-size:8px;">
         <thead>

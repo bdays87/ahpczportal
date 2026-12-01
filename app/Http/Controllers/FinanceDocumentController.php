@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\Receipt;
 use App\Services\FinanceDocuments;
 use App\Services\SageStatements;
+use App\Services\Tracking\FinanceAuditReport;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
@@ -129,6 +130,30 @@ class FinanceDocumentController extends Controller
             foreach ($total['breakdown'] as $method => $amount) {
                 $lines[] = ['   '.$method, $amount];
             }
+        }
+
+        return $this->csv($lines, $name);
+    }
+
+    /** The finance audit views, as a PDF or Excel file. */
+    public function financeAudit(Request $request, string $format, FinanceAuditReport $audit)
+    {
+        abort_unless(FinanceAuditReport::canView($request->user()), 403);
+
+        $limit = $format === 'pdf' ? self::PDF_ROW_LIMIT : 20000;
+        $report = $audit->download($request->only(['view', 'from', 'to', 'user', 'group', 'action', 'search', 'exception']), $limit + 1);
+        $name = str_replace([':', ' '], ['', '-'], $report['title']).'-'.now()->format('Y-m-d');
+
+        if ($report['rows']->count() > $limit) {
+            return back()->with('error', 'Too many rows for one file. Choose a shorter period'.($format === 'pdf' ? ' or download Excel.' : '.'));
+        }
+        if ($format === 'pdf') {
+            return $this->pdf('pdf.finance.report', $report, $name, 'landscape');
+        }
+
+        $lines = [[$report['title']], ['Period', $report['period']], [], $report['columns']];
+        foreach ($report['rows'] as $row) {
+            $lines[] = $row['cells'];
         }
 
         return $this->csv($lines, $name);

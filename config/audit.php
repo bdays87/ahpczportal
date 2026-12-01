@@ -12,6 +12,8 @@ return [
         'audit_logs', 'migrations', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs',
         'notifications', 'password_reset_tokens', 'password_resets', 'personal_access_tokens',
         'whatsapp_messages', 'whatsapp_sessions', 'invoice_sequences',
+        // Sign-in tracking has its own screens
+        'login_histories', 'page_visits',
         // Bulk-import staging tables (thousands of rows). What they create in the real tables is still logged.
         'customerapplicationimports', 'customercdpimports', 'customerimports', 'customerprofessionimports',
         'customerregistrationimports', 'customeruserimports', 'professionimports',

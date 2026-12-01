@@ -4,6 +4,7 @@ namespace App\Livewire\Auth;
 
 use App\Audit\AuditWriter;
 use App\Services\LoginResolver;
+use App\Services\Tracking\SessionTracker;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
@@ -24,6 +25,12 @@ class Login extends Component
 
     public function mount()
     {
+        $this->error = match (request()->query('signedout')) {
+            'idle' => 'You were signed out because there was no activity for a while. Please sign in again.',
+            'forced' => 'This session was ended. If that was not you, change your password.',
+            default => '',
+        };
+
         if (Auth::check()) {
             return $this->redirect(route($this->redirectRoute));
         }
@@ -37,10 +44,12 @@ class Login extends Component
         ]);
 
         $identifier = trim($this->identifier);
+        request()->attributes->set('login_identifier', $identifier);
 
         // Registration numbers are easy to guess, so slow down repeated wrong passwords
         $throttle = 'login:'.strtolower($identifier).'|'.request()->ip();
         if (RateLimiter::tooManyAttempts($throttle, 5)) {
+            app(SessionTracker::class)->failed($identifier, null, 'blocked');
             $this->error = 'Too many attempts. Please wait '.RateLimiter::availableIn($throttle).' seconds and try again.';
 
             return;
@@ -48,7 +57,10 @@ class Login extends Component
 
         $user = app(LoginResolver::class)->resolve($identifier);
 
-        if ($user && Auth::attempt(['id' => $user->id, 'password' => $this->password], $this->remember)) {
+        // "Remember me" would get round the inactivity sign-out, so it only applies when that is off
+        $remember = $this->remember && ! app(SessionTracker::class)->idleSeconds();
+
+        if ($user && Auth::attempt(['id' => $user->id, 'password' => $this->password], $remember)) {
             RateLimiter::clear($throttle);
 
             return $this->redirect(route($this->redirectRoute));
@@ -57,6 +69,7 @@ class Login extends Component
         RateLimiter::hit($throttle, 60);
 
         if (! $user) {
+            app(SessionTracker::class)->failed($identifier);
             AuditWriter::event('login_failed', 'Failed sign-in for: '.$identifier.' (no such user)');
         }
 

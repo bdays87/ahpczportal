@@ -38,5 +38,6 @@
 <x-toast />
 {!! PwaKit::scripts() !!}
 
+    @include('partials.activity-tracker')
 </body>
 </html>

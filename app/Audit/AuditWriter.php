@@ -159,9 +159,11 @@ class AuditWriter
         $batch = (string) Str::uuid();
         $now = now();
 
+        $session = self::sessionColumns($request['user_agent']);
+
         $records = [];
         foreach ($entries as $i => $entry) {
-            $records[] = [
+            $records[] = $session + [
                 'batch_id' => $batch,
                 'user_id' => $actor['user_id'],
                 'username' => $actor['username'] ? mb_substr($actor['username'], 0, 120) : null,
@@ -186,6 +188,31 @@ class AuditWriter
             DB::table('audit_logs')->insert($records);
         } finally {
             self::$busy = false;
+        }
+    }
+
+    /** The sign-in, device and place behind a change, once the columns for them exist. */
+    private static function sessionColumns(?string $agent): array
+    {
+        static $present = false;
+        try {
+            if (! $present && ! ($present = \Illuminate\Support\Facades\Schema::hasColumn('audit_logs', 'login_history_id'))) {
+                return [];
+            }
+            $history = app(\App\Services\Tracking\SessionTracker::class)->current();
+            $device = $history?->deviceLabel();
+            if (! $device && $agent) {
+                $d = \App\Services\Tracking\Device::parse($agent);
+                $device = $d['device_type'].' · '.$d['os'].' · '.$d['browser'];
+            }
+
+            return [
+                'login_history_id' => $history?->id,
+                'device' => $device ? mb_substr($device, 0, 190) : null,
+                'location' => $history ? mb_substr($history->locationLabel(), 0, 255) : null,
+            ];
+        } catch (\Throwable $e) {
+            return [];
         }
     }
 
