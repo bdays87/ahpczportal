@@ -69,6 +69,18 @@ class VerifySageConnectorApiKey
             // The regular poll says whether the connector is limited to test customers (the /check probe asks for 1 only)
             if ($request->is('api/connector/customers/pending') && (int) $request->input('limit') > 1) {
                 $seen['codes'] = trim((string) $request->input('codes', '')) ?: null;
+                // An older connector sends no status report
+                if (! $request->hasHeader('X-Connector-Status')) {
+                    unset($seen['report']);
+                }
+            }
+            $report = json_decode((string) base64_decode((string) $request->header('X-Connector-Status'), true), true);
+            if (is_array($report)) {
+                $seen['report'] = [
+                    'sageProblem' => isset($report['sageProblem']) ? mb_substr((string) $report['sageProblem'], 0, 200) : null,
+                    'itemCode' => (bool) ($report['itemCode'] ?? false),
+                    'lookbackDays' => (int) ($report['lookbackDays'] ?? 0),
+                ];
             }
             Cache::forever(self::HEARTBEAT, $seen);
         } catch (\Throwable $e) {

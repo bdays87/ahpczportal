@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\Receipt;
 use App\Services\FinanceDocuments;
+use App\Services\SageStatements;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
@@ -65,6 +66,44 @@ class FinanceDocumentController extends Controller
         return $this->csv($lines, $name);
     }
 
+    /** The statement held from Sage. With ?view=1 the PDF opens in the browser, ready to print. */
+    public function sageStatement(Request $request, Customer $customer, string $format, SageStatements $sage)
+    {
+        abort_unless($this->documents->canViewCustomer($request->user(), $customer->id), 403);
+
+        $accounts = $sage->accounts($customer)->filter(fn ($a) => $a->transactions_synced_at || $a->as_of_date)->values();
+        abort_if($accounts->isEmpty(), 404, 'No Sage statement has been received for this customer yet.');
+
+        $name = 'Sage-statement-'.FinanceDocuments::fullName($customer).'-'.now()->format('Y-m-d');
+
+        if ($format === 'pdf') {
+            $data = ['customer' => $customer, 'name' => FinanceDocuments::fullName($customer),
+                'regnumbers' => $this->documents->registrationNumbers($customer), 'accounts' => $accounts];
+
+            return $this->pdf('pdf.finance.sagestatement', $data, $name, 'portrait', $request->boolean('view'));
+        }
+
+        $lines = [['Customer', FinanceDocuments::fullName($customer)]];
+        foreach ($accounts as $account) {
+            $lines[] = [];
+            $lines[] = ['Sage account', $account->sage_customer_code];
+            if ($account->as_of_date) {
+                $lines[] = ['Balance', $account->current_balance, 'as at '.$account->as_of_date->format('d M Y H:i')];
+                $lines[] = ['0-30 days', $account->current];
+                $lines[] = ['31-60 days', $account->days_30];
+                $lines[] = ['61-90 days', $account->days_60];
+                $lines[] = ['Over 90 days', $account->days_90_plus];
+            }
+            $lines[] = ['Date', 'Reference', 'Type', 'Description', 'Debit', 'Credit', 'Outstanding'];
+            foreach ($account->transactions ?? [] as $line) {
+                $lines[] = [substr((string) $line['date'], 0, 10), $line['reference'], $line['type'], $line['description'],
+                    $line['debit'] ?: '', $line['credit'] ?: '', $line['outstanding'] ?: ''];
+            }
+        }
+
+        return $this->csv($lines, $name);
+    }
+
     public function report(Request $request, string $type, string $format)
     {
         abort_unless($this->documents->isFinanceStaff($request->user()), 403);
@@ -95,11 +134,12 @@ class FinanceDocumentController extends Controller
         return $this->csv($lines, $name);
     }
 
-    private function pdf(string $view, array $data, string $name, string $orientation = 'portrait')
+    private function pdf(string $view, array $data, string $name, string $orientation = 'portrait', bool $inline = false)
     {
         // Embed only the characters used, which keeps the files small
-        return Pdf::loadView($view, $data)->setPaper('a4', $orientation)->setOption('isFontSubsettingEnabled', true)
-            ->download($this->filename($name, 'pdf'));
+        $pdf = Pdf::loadView($view, $data)->setPaper('a4', $orientation)->setOption('isFontSubsettingEnabled', true);
+
+        return $inline ? $pdf->stream($this->filename($name, 'pdf')) : $pdf->download($this->filename($name, 'pdf'));
     }
 
     /** CSV that Excel opens directly. */

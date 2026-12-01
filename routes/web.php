@@ -132,6 +132,7 @@ Route::group([
     Route::get('/finance/receipts/{receipt}/pdf', [\App\Http\Controllers\FinanceDocumentController::class, 'receipt'])->name('finance.receipt.pdf');
     Route::get('/finance/invoices/{uuid}/receipts-pdf', [\App\Http\Controllers\FinanceDocumentController::class, 'invoiceReceipts'])->name('finance.invoicereceipts.pdf');
     Route::get('/finance/customers/{customer}/statement/{format}', [\App\Http\Controllers\FinanceDocumentController::class, 'statement'])->whereIn('format', ['pdf', 'csv'])->name('finance.statement');
+    Route::get('/finance/customers/{customer}/sage-statement/{format}', [\App\Http\Controllers\FinanceDocumentController::class, 'sageStatement'])->whereIn('format', ['pdf', 'csv'])->name('finance.sagestatement');
     Route::get('/finance/reports/{type}/{format}', [\App\Http\Controllers\FinanceDocumentController::class, 'report'])->whereIn('format', ['pdf', 'csv'])->name('finance.report.download');
     Volt::route('/admin/institutions', AdminInstitutions::class)->name('institutions.index');
     Volt::route('/customers', Customers::class)->name('customers.index');

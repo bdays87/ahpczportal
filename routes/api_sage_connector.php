@@ -38,4 +38,15 @@ Route::prefix('api/connector')->middleware(VerifySageConnectorApiKey::class)->gr
     
     Route::post('/statements', [SageConnectorController::class, 'receiveStatement'])
          ->name('connector.statements.push');
+
+    // Balances not in Sage's list are paid off
+    Route::post('/statements/complete', [SageConnectorController::class, 'completeStatements'])
+         ->name('connector.statements.complete');
+
+    // Statements asked for on a customer profile: connector fetches the requests and sends the lines back
+    Route::get('/statements/requests', [SageConnectorController::class, 'getStatementRequests'])
+         ->name('connector.statements.requests');
+
+    Route::post('/statements/transactions', [SageConnectorController::class, 'receiveTransactions'])
+         ->name('connector.statements.transactions');
 });

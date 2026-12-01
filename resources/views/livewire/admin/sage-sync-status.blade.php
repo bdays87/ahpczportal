@@ -9,9 +9,18 @@
         <x-alert class="alert-error mt-4" icon="o-exclamation-triangle"
             title="{{ $connection['at'] ? 'Not connected: the Sage connector last contacted the portal '.$connection['at']->diffForHumans().'.' : 'Not connected: the Sage connector has not contacted the portal yet.' }} Please tell IT." />
     @endif
-    @if($connection['codes'])
-        <x-alert class="alert-warning mt-2" icon="o-beaker"
-            title="Test mode: only these customer codes are being sent to Sage: {{ implode(', ', $connection['codes']) }}" />
+    @if($connection['checks'])
+        @php $states = array_column($connection['checks'], 0); @endphp
+        <x-card class="mt-2 border border-gray-200"
+            title="{{ in_array('problem', $states) ? 'Not ready' : (in_array('warning', $states) ? 'Ready, with limits' : 'Ready') }}">
+            @foreach($connection['checks'] as [$state, $text])
+                <div class="flex items-center gap-2 py-1">
+                    <x-icon :name="$state === 'ok' ? 'o-check-circle' : ($state === 'warning' ? 'o-exclamation-triangle' : 'o-x-circle')"
+                        class="w-5 h-5 shrink-0 {{ $state === 'ok' ? 'text-green-600' : ($state === 'warning' ? 'text-amber-600' : 'text-red-600') }}" />
+                    <span>{{ $text }}</span>
+                </div>
+            @endforeach
+        </x-card>
     @endif
 
     <p class="text-sm text-gray-500 mt-3">

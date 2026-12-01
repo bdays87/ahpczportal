@@ -64,11 +64,9 @@ class SageSyncStatus extends Component
         if ($profession->status !== 'APPROVED') {
             return 'Profession not approved yet';
         }
-        if (! $profession->registration()->where('status', 'APPROVED')->exists()) {
-            return 'Registration not approved yet';
-        }
-        if (! $profession->applications()->where('status', 'APPROVED')->exists()) {
-            return 'Practising application not approved yet';
+        if (! $profession->registration()->where('status', 'APPROVED')->exists()
+            && ! $profession->applications()->where('status', 'APPROVED')->exists()) {
+            return 'Registration or practising application not approved yet';
         }
 
         return null;
@@ -80,10 +78,7 @@ class SageSyncStatus extends Component
         if ($invoice->status !== 'PAID') {
             return 'Invoice is not paid yet';
         }
-        $inSage = Customerprofession::where('customer_id', $invoice->customer_id)
-            ->where('sage_sync_status', 'SYNCED')->whereNotNull('sage_customer_code')->exists();
-
-        return $inSage ? null : 'Send the customer to Sage first';
+        return $invoice->sageAccount() ? null : 'Send the customer to Sage first';
     }
 
     public function sendCustomer($professionId)
@@ -120,9 +115,7 @@ class SageSyncStatus extends Component
         }
 
         $invoice->update(['sage_sync_status' => 'PENDING', 'sage_sync_error' => null]);
-        $codes = Customerprofession::where('customer_id', $invoice->customer_id)
-            ->where('sage_sync_status', 'SYNCED')->pluck('sage_customer_code')->all();
-        $this->queued(...$codes);
+        $this->queued((string) $invoice->sageAccount()?->sage_customer_code);
     }
 
     private function queued(string ...$codes): void
@@ -155,11 +148,44 @@ class SageSyncStatus extends Component
         $at = isset($seen['at']) ? Carbon::parse($seen['at']) : null;
         $codes = array_values(array_filter(array_map('trim', explode(',', (string) ($seen['codes'] ?? '')))));
 
+        $online = $at !== null && $at->gt(now()->subMinutes(3));
+
         return [
             'at' => $at,
-            'online' => $at !== null && $at->gt(now()->subMinutes(3)),
+            'online' => $online,
             'codes' => $codes,
+            'checks' => $online ? $this->readiness($seen['report'] ?? null, $codes) : [],
         ];
+    }
+
+    /** The checklist read before a demonstration: each line is ok, warning or problem, in plain words. */
+    private function readiness(?array $report, array $codes): array
+    {
+        $testmode = ['warning', 'Test mode: new practitioners are not sent, only '.implode(', ', $codes).'.'];
+
+        if ($report === null) {
+            return array_merge([['problem', 'The connector on the Sage server is an old version. Ask IT to update it.']],
+                $codes ? [$testmode] : []);
+        }
+
+        $checks = [
+            $report['sageProblem']
+                ? ['problem', 'Sage is not answering. '.$report['sageProblem']]
+                : ['ok', 'Sage is answering.'],
+            $report['itemCode']
+                ? ['ok', 'The Sage item for invoices is set.']
+                : ['problem', 'No Sage item is set for invoices, so invoices are likely to be rejected. Ask IT to set it.'],
+        ];
+
+        if ($codes) {
+            $checks[] = $testmode;
+        } elseif ($report['lookbackDays'] > 31) {
+            $checks[] = ['problem', 'Old records from the last '.$report['lookbackDays'].' days are being sent to Sage. Ask IT to lower this now.'];
+        } else {
+            $checks[] = ['ok', 'New and renewing practitioners are sent automatically (records from the last '.$report['lookbackDays'].' day(s)).'];
+        }
+
+        return $checks;
     }
 
     private function applyFilter($query)
