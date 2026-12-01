@@ -27,6 +27,13 @@ class Customerprofession extends Model
         'tire_id',
     ];
 
+    /** Professions that exist in Sage as a customer, optionally limited to certain codes. */
+    public function scopeInSage($query, ?array $codes = null)
+    {
+        return $query->where('sage_sync_status', 'SYNCED')->whereNotNull('sage_customer_code')
+            ->when($codes, fn ($q) => $q->whereIn('sage_customer_code', $codes));
+    }
+
     public function customer()
     {
         return $this->belongsTo(Customer::class);

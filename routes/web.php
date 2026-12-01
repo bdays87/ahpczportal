@@ -128,6 +128,12 @@ Route::group([
     Volt::route('/invoices', Invoices::class)->name('invoices.index');
     Volt::route('/paidinvoices', Paidinvoices::class)->name('paidinvoices.index');
     Volt::route('/invoices/{uuid}/receipt', Receiptprint::class)->name('invoices.receipt.print');
+    Route::get('/financereports', \App\Livewire\Admin\Financereports::class)->name('financereports.index');
+    Route::get('/finance/receipts/{receipt}/pdf', [\App\Http\Controllers\FinanceDocumentController::class, 'receipt'])->name('finance.receipt.pdf');
+    Route::get('/finance/invoices/{uuid}/receipts-pdf', [\App\Http\Controllers\FinanceDocumentController::class, 'invoiceReceipts'])->name('finance.invoicereceipts.pdf');
+    Route::get('/finance/customers/{customer}/statement/{format}', [\App\Http\Controllers\FinanceDocumentController::class, 'statement'])->whereIn('format', ['pdf', 'csv'])->name('finance.statement');
+    Route::get('/finance/customers/{customer}/sage-statement/{format}', [\App\Http\Controllers\FinanceDocumentController::class, 'sageStatement'])->whereIn('format', ['pdf', 'csv'])->name('finance.sagestatement');
+    Route::get('/finance/reports/{type}/{format}', [\App\Http\Controllers\FinanceDocumentController::class, 'report'])->whereIn('format', ['pdf', 'csv'])->name('finance.report.download');
     Volt::route('/admin/institutions', AdminInstitutions::class)->name('institutions.index');
     Volt::route('/customers', Customers::class)->name('customers.index');
     Volt::route('/applicationsessions', Applicationsessions::class)->name('applicationsessions.index');
@@ -173,6 +179,7 @@ Route::group([
     Route::get('/accreditations', \App\Livewire\Admin\Accreditations::class)->name('accreditations.index');
     Route::get('/machines',\App\Livewire\Admin\Machines::class)->name('machines.index');
     Route::get('/datamanagement/institutions/{id}/machines', \App\Livewire\Admin\Institutionmachines::class)->name('institutionmachines.show');
+    Route::get('/sagesync', \App\Livewire\Admin\SageSyncStatus::class)->name('sagesync.index');
     Route::get('/customer-contacts', \App\Livewire\Admin\Customercontactreport::class)->name('customercontactreport.index');
     Volt::route('/historicaldataapprovals', Historicaldataapprovals::class)->name('historicaldataapprovals.index');
     Route::get('/admin/create-historical-data', \App\Livewire\Admin\Createhistoricaldata::class)->name('admin.create-historical-data');

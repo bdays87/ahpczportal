@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Banktransaction;
 use App\Models\Customerprofession;
+use App\Models\CustomerSageStatement;
 use App\Models\Invoice;
 use App\Models\Receipt;
 use Carbon\Carbon;
@@ -52,6 +53,9 @@ class SageConnectorController extends Controller
             });
     }
 
+    /** Queued by staff on the Sage Sync page first, then new records, then earlier failures. */
+    private const QUEUE_ORDER = "CASE WHEN sage_sync_status = 'PENDING' THEN 0 WHEN sage_sync_status = 'FAILED' THEN 2 ELSE 1 END";
+
     /**
      * Optional ?codes=A,B restricts a sync to specific customer codes (registration numbers).
      * Used to test the integration with one or two practitioners before opening it up.
@@ -67,7 +71,7 @@ class SageConnectorController extends Controller
      * GET /api/connector/customers/pending
      *
      * Customer professions awaiting sync to Sage. Query: since (datetime, default 7 days
-     * ago), limit. Only APPROVED professions that have an APPROVED registration and
+     * ago), limit. Only APPROVED professions that have an APPROVED registration or
      * application, a registration number, and are not yet synced (or failed before).
      */
     public function getPendingCustomers(Request $request)
@@ -79,15 +83,20 @@ class SageConnectorController extends Controller
             $customers = Customerprofession::query()
                 ->with('customer')
                 ->where('status', 'APPROVED')
-                ->where('updated_at', '>=', $sinceDate)
+                // Approved recently (profession, registration or practising application), or queued by staff
+                ->where(fn ($q) => $q->where('sage_sync_status', 'PENDING')
+                    ->orWhere('updated_at', '>=', $sinceDate)
+                    ->orWhereHas('registration', fn ($r) => $r->where('updated_at', '>=', $sinceDate))
+                    ->orWhereHas('applications', fn ($a) => $a->where('updated_at', '>=', $sinceDate)))
                 ->whereNotNull('registrationnumber')
                 ->where('registrationnumber', '!=', '')
                 ->when($this->codes($request), fn ($q, $codes) => $q->whereIn('registrationnumber', $codes))
-                ->whereHas('applications', fn ($q) => $q->where('status', 'APPROVED'))
-                ->whereHas('registration', fn ($q) => $q->where('status', 'APPROVED'))
+                // Some practitioner types are approved on registration alone, others through the application
+                ->where(fn ($q) => $q->whereHas('registration', fn ($r) => $r->where('status', 'APPROVED'))
+                    ->orWhereHas('applications', fn ($a) => $a->where('status', 'APPROVED')))
                 ->where(fn ($q) => $this->pendingOrRetryable($q))
-                // Never-tried records first, so a batch that keeps failing cannot hold up the rest of the queue
-                ->orderByRaw("CASE WHEN sage_sync_status = 'FAILED' THEN 1 ELSE 0 END")
+                // Failures go last, so a batch that keeps failing cannot hold up the rest of the queue
+                ->orderByRaw(self::QUEUE_ORDER)
                 ->orderBy('id')
                 ->limit($limit)
                 ->get()
@@ -134,24 +143,17 @@ class SageConnectorController extends Controller
 
             $invoices = Invoice::query()
                 ->where('status', 'PAID')
-                ->where('created_at', '>=', $sinceDate)
-                ->whereHas('customer.customerprofessions', function ($query) use ($request) {
-                    $query->where('sage_sync_status', 'SYNCED')
-                        ->whereNotNull('sage_customer_code')
-                        ->when($this->codes($request), fn ($q, $codes) => $q->whereIn('sage_customer_code', $codes));
-                })
+                // Paid or approved recently, or queued by staff
+                ->where(fn ($q) => $q->where('sage_sync_status', 'PENDING')
+                    ->orWhere(fn ($recent) => $recent->activeSince($sinceDate)))
+                ->withSageAccount($this->codes($request))
                 ->where(fn ($query) => $this->pendingOrRetryable($query))
-                ->orderByRaw("CASE WHEN sage_sync_status = 'FAILED' THEN 1 ELSE 0 END")
+                ->orderByRaw(self::QUEUE_ORDER)
                 ->orderBy('id')
                 ->limit($limit)
                 ->get()
-                ->map(function ($invoice) {
-                    // The Sage customer code of the invoice's customer.
-                    $profession = Customerprofession::where('customer_id', $invoice->customer_id)
-                        ->where('sage_sync_status', 'SYNCED')
-                        ->whereNotNull('sage_customer_code')
-                        ->orderBy('id')
-                        ->first();
+                ->map(function ($invoice) use ($request) {
+                    $profession = $invoice->sageAccount($this->codes($request));
 
                     if (! $profession) {
                         return null;
@@ -424,18 +426,10 @@ class SageConnectorController extends Controller
                 return response()->json(['error' => 'Customer not found'], 404);
             }
 
-            DB::table('customer_sage_statements')->updateOrInsert(
-                ['customer_id' => $profession->customer_id],
-                [
-                    'sage_customer_code' => $validated['customerCode'],
-                    'current_balance' => $validated['currentBalance'],
-                    'current' => $validated['current'],
-                    'days_30' => $validated['days30'],
-                    'days_60' => $validated['days60'],
-                    'days_90_plus' => $validated['days90Plus'],
-                    'as_of_date' => Carbon::parse($validated['asOfUtc']),
-                    'updated_at' => now(),
-                ]
+            // One row per Sage account, so a customer's other professions are not overwritten
+            CustomerSageStatement::updateOrCreate(
+                ['customer_id' => $profession->customer_id, 'sage_customer_code' => $validated['customerCode']],
+                $this->balanceColumns($validated),
             );
 
             return response()->json(['message' => 'Statement received'], 200);
@@ -446,5 +440,145 @@ class SageConnectorController extends Controller
 
             return response()->json(['error' => 'Internal server error'], 500);
         }
+    }
+
+    /** Sage's UTC timestamp, stored in the portal's time zone. */
+    private function localTime(?string $value): Carbon
+    {
+        return ($value ? Carbon::parse($value) : now())->setTimezone(config('app.timezone'));
+    }
+
+    private function balanceColumns(array $balance): array
+    {
+        return [
+            'current_balance' => $balance['currentBalance'],
+            'current' => $balance['current'],
+            'days_30' => $balance['days30'],
+            'days_60' => $balance['days60'],
+            'days_90_plus' => $balance['days90Plus'],
+            'as_of_date' => $this->localTime($balance['asOfUtc'] ?? null),
+        ];
+    }
+
+    private const ZERO_BALANCE = ['current_balance' => 0, 'current' => 0, 'days_30' => 0, 'days_60' => 0, 'days_90_plus' => 0];
+
+    /**
+     * POST /api/connector/statements/complete
+     *
+     * Every customer code in Sage's balance list. Sage lists only non-zero balances, so an account we
+     * hold a balance for that is no longer listed has been settled.
+     */
+    public function completeStatements(Request $request)
+    {
+        $validated = $request->validate([
+            'codes' => 'required|array|min:1',
+            'codes.*' => 'string',
+            'asOfUtc' => 'nullable|date',
+        ]);
+
+        $listed = array_flip(array_map(fn ($c) => strtoupper(trim($c)), $validated['codes']));
+
+        $settled = CustomerSageStatement::whereNotNull('as_of_date')
+            ->where(fn ($q) => $q->where('current_balance', '!=', 0)->orWhere('current', '!=', 0)->orWhere('days_30', '!=', 0)
+                ->orWhere('days_60', '!=', 0)->orWhere('days_90_plus', '!=', 0))
+            ->get(['id', 'sage_customer_code'])
+            ->reject(fn ($s) => isset($listed[strtoupper(trim((string) $s->sage_customer_code))]))
+            ->pluck('id');
+
+        CustomerSageStatement::whereIn('id', $settled)
+            ->update(self::ZERO_BALANCE + ['as_of_date' => $this->localTime($validated['asOfUtc'] ?? null)]);
+
+        return response()->json(['message' => 'Balances updated', 'settled' => $settled->count()], 200);
+    }
+
+    /**
+     * GET /api/connector/statements/requests
+     *
+     * Statements asked for on a customer profile, oldest first. Reading does not change Sage, so the
+     * connector's test code list does not limit these.
+     */
+    public function getStatementRequests(Request $request)
+    {
+        $limit = min(max((int) $request->input('limit', 20), 1), 100);
+
+        return response()->json(CustomerSageStatement::whereNotNull('requested_at')
+            ->orderBy('requested_at')->orderBy('id')->limit($limit)->get()
+            ->map(fn ($s) => [
+                'requestId' => $s->id,
+                'requestedAt' => $s->requested_at->format('Y-m-d H:i:s'),
+                'customerCode' => $s->sage_customer_code,
+                'fromDate' => ($s->request_from ?? now()->startOfYear())->format('Y-m-d'),
+                'toDate' => ($s->request_to ?? now())->format('Y-m-d'),
+            ])->values());
+    }
+
+    /**
+     * POST /api/connector/statements/transactions
+     *
+     * The answer to one request: the balance (null when Sage lists none) and the transaction lines,
+     * or an error message to show on the profile.
+     */
+    public function receiveTransactions(Request $request)
+    {
+        $validated = $request->validate([
+            'requestId' => 'required|integer',
+            'requestedAt' => 'required|string',
+            'fromDate' => 'required|date',
+            'toDate' => 'required|date',
+            'error' => 'nullable|string',
+            'balance' => 'nullable|array',
+            'balance.currentBalance' => 'required_with:balance|numeric',
+            'balance.current' => 'required_with:balance|numeric',
+            'balance.days30' => 'required_with:balance|numeric',
+            'balance.days60' => 'required_with:balance|numeric',
+            'balance.days90Plus' => 'required_with:balance|numeric',
+            'balance.asOfUtc' => 'nullable|date',
+            'transactions' => 'present|array',
+            'transactions.*.date' => 'nullable|date',
+            'transactions.*.reference' => 'nullable|string',
+            'transactions.*.description' => 'nullable|string',
+            'transactions.*.documentType' => 'nullable|string',
+            'transactions.*.debit' => 'nullable|numeric',
+            'transactions.*.credit' => 'nullable|numeric',
+            'transactions.*.outstanding' => 'nullable|numeric',
+        ]);
+
+        $statement = CustomerSageStatement::find($validated['requestId']);
+
+        if (! $statement) {
+            return response()->json(['error' => 'Request not found'], 404);
+        }
+
+        if (! empty($validated['error'])) {
+            $changes = ['sage_error' => mb_substr($validated['error'], 0, 500)];
+        } else {
+            $balance = $validated['balance'] ?? null;
+            $changes = ($balance ? $this->balanceColumns($balance) : self::ZERO_BALANCE + ['as_of_date' => now()]) + [
+                'sage_error' => null,
+                'transactions' => collect($validated['transactions'])->map(fn ($t) => [
+                    'date' => $t['date'] ?? null,
+                    'reference' => $t['reference'] ?? '',
+                    'type' => $t['documentType'] ?? '',
+                    'description' => $t['description'] ?? '',
+                    'debit' => (float) ($t['debit'] ?? 0),
+                    'credit' => (float) ($t['credit'] ?? 0),
+                    'outstanding' => (float) ($t['outstanding'] ?? 0),
+                ])->sortBy('date')->values()->all(),
+                'transactions_from' => $validated['fromDate'],
+                'transactions_to' => $validated['toDate'],
+                'transactions_synced_at' => now(),
+            ];
+        }
+
+        // Leave a newer request (different dates, asked while this one was running) in the queue
+        if ($statement->requested_at?->format('Y-m-d H:i:s') === $validated['requestedAt']
+            && $statement->request_from?->format('Y-m-d') === Carbon::parse($validated['fromDate'])->format('Y-m-d')
+            && $statement->request_to?->format('Y-m-d') === Carbon::parse($validated['toDate'])->format('Y-m-d')) {
+            $changes['requested_at'] = null;
+        }
+
+        $statement->forceFill($changes)->save();
+
+        return response()->json(['message' => 'Statement received'], 200);
     }
 }

@@ -28,6 +28,9 @@
     <x-tab name="statement-tab" icon="o-document" label="Statements">
         <livewire:admin.components.customerstatements :customer="$customerprofile" />
     </x-tab>
+    <x-tab name="sagestatement-tab" icon="o-document-text" label="Sage Statement">
+        <livewire:admin.components.sagestatement :customer="$customerprofile" />
+    </x-tab>
     <x-tab name="onlinepayment-tab" icon="o-credit-card" label="Paynow ">
         <livewire:admin.components.customeronlinepayments :customer="$customerprofile" />
     </x-tab>

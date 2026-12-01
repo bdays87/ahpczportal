@@ -27,6 +27,9 @@ return [
     'linkedin' => env('APP_CONTACT_LINKEDIN', 'https://www.linkedin.com/company/ahpcz'),
     'youtube' => env('APP_CONTACT_YOUTUBE', 'https://www.youtube.com/channel/UC_x-gWf5O6x-Q5V0O-JCYw'),
     'po_box' => env('APP_POBOX', 'P.O. Box A1620'),
+    // Printed on receipts and statements; no default, so another council's address is never printed
+    'document_address' => env('APP_CONTACT_ADDRESS'),
+    'document_po_box' => env('APP_POBOX'),
     'logo'  => env('APP_LOGO','logo2.png'),
     'docs'  => env('APP_DOCS','ahpcz'),
     /*

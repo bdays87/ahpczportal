@@ -35,7 +35,21 @@ php artisan migrate --path=database/migrations/2026_11_23_000001_create_audit_lo
 php artisan migrate --path=database/migrations/2026_11_23_000002_add_username_to_users_table.php --force
 php artisan migrate --path=database/migrations/2026_11_30_000001_add_sage_sync_fields_to_receipts.php --force
 php artisan migrate --path=database/migrations/2026_11_30_000002_add_institution_to_practitionermachines.php --force
+php artisan migrate --path=database/migrations/2026_11_30_000003_add_sagesync_submodule.php --force
+php artisan migrate --path=database/migrations/2026_11_30_000004_add_financereports_submodule.php --force
+php artisan migrate --path=database/migrations/2026_12_01_000001_add_transactions_to_customer_sage_statements.php --force
 ```
+
+Step 14 (`2026_12_01_000001_add_transactions_to_customer_sage_statements.php`) powers the "Sage Statement" tab on the
+customer profile and "My statement": `customer_sage_statements` keeps one row per Sage account (not per customer)
+and gains columns for the request and the transaction lines. Update the connector on the office server too.
+To print the council's address on receipts and statements, set `APP_CONTACT_ADDRESS` (and `APP_POBOX`) in `.env`.
+
+Step 13 (`2026_11_30_000004_add_financereports_submodule.php`) adds the "Finance Reports" menu item
+(page `/financereports`): receipts issued, payments received, unpaid invoices and customer statements.
+
+Step 12 (`2026_11_30_000003_add_sagesync_submodule.php`) adds the "Sage Sync" menu item (page `/sagesync`),
+where staff see whether the connector is connected, what has reached Sage, and send or retry records.
 
 Step 11 (`2026_11_30_000002_add_institution_to_practitionermachines.php`) lets machines be recorded on an
 institution: it adds a nullable `institution_import_id` column to `practitionermachines` and makes
