@@ -607,7 +607,7 @@ public function uploadDocument(array $data)
      * Give an approved profession its registration number, when staff ask for it. The number typed is used;
      * left empty it is the customer number, with the profession prefix in front if chosen.
      */
-    public function generateregnumber($customerprofession_id, bool $withprefix = false, ?string $number = null)
+    public function generateregnumber($customerprofession_id, bool $withprefix = false, ?string $number = null, ?string $customprefix = null)
     {
         $profession = $this->customerprofession->with('customer', 'profession')->awaitingNumber()->find($customerprofession_id);
         if (! $profession || ! $profession->customer) {
@@ -616,9 +616,9 @@ public function uploadDocument(array $data)
 
         $number = trim((string) $number);
         if ($number === '') {
-            $prefix = $withprefix ? trim((string) $profession->profession?->prefix) : '';
+            $prefix = $withprefix ? ltrim((string) ($customprefix ?? $profession->profession?->prefix)) : '';
             if ($withprefix && $prefix === '') {
-                return ['status' => 'error', 'message' => 'This profession has no prefix. Untick the box, or set the prefix under Professions.'];
+                return ['status' => 'error', 'message' => 'Type the prefix, or untick the box.'];
             }
             $base = trim((string) $profession->customer->regnumber);
             if ($base === '') {
