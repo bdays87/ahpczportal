@@ -46,6 +46,11 @@
                 <x-button label="Customers" class="btn-sm {{ $activeTab === 'customers' ? 'btn-primary' : 'btn-outline' }}" wire:click="setTab('customers')" />
                 <x-button label="Paid invoices" class="btn-sm {{ $activeTab === 'invoices' ? 'btn-primary' : 'btn-outline' }}" wire:click="setTab('invoices')" />
             </div>
+            @if($activeTab === 'customers' && $unsent > 0)
+                <x-button label="Send all ({{ $unsent }})" icon="o-paper-airplane" class="btn-sm btn-primary"
+                    wire:click="sendAllCustomers" spinner="sendAllCustomers"
+                    wire:confirm="Send {{ $unsent }} practitioners to Sage? A customer that already exists in Sage with the same code will have its name and contact details replaced by the portal's. This cannot be undone from the portal." />
+            @endif
             @if($stats[$activeTab]['failed'] > 0)
                 <x-button label="Try all failed again" icon="o-arrow-path" class="btn-sm btn-warning"
                     wire:click="retryAllFailed" wire:confirm="Send all failed records to Sage again?" spinner />
