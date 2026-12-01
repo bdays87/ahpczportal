@@ -27,7 +27,7 @@
                         <th>Table</th>
                         <th>Record</th>
                         <th>Done from</th>
-                        <th>IP</th>
+                        <th>IP / device / place</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -40,7 +40,7 @@
                             };
                         @endphp
                         <tr wire:key="log-{{ $log->id }}">
-                            <td class="whitespace-nowrap">{{ $log->created_at?->format('d M Y H:i:s') }}</td>
+                            <td class="whitespace-nowrap">{{ \App\Services\Tracking\SessionTracker::local($log->created_at) }}</td>
                             <td>
                                 <div class="font-semibold">{{ $log->username ?: '-' }}</div>
                                 <div class="text-xs text-gray-400">{{ $log->user_name }}</div>
@@ -49,7 +49,7 @@
                             <td>{{ $log->table_name ?: '-' }}</td>
                             <td>{{ $log->record_id ?: '-' }}</td>
                             <td class="max-w-xs truncate" title="{{ $log->operation }}">{{ $log->operation ?: '-' }}</td>
-                            <td>{{ $log->ip ?: '-' }}</td>
+                            <td class="text-xs"><div>{{ $log->ip ?: '-' }}</div><div class="text-gray-400">{{ $log->device }}</div><div class="text-gray-400">{{ $log->location }}</div></td>
                             <td><x-button icon="o-eye" class="btn-xs btn-outline" wire:click="view({{ $log->id }})" tooltip="See details" /></td>
                         </tr>
                     @empty
@@ -61,51 +61,9 @@
         <div class="mt-3">{{ $logs->links() }}</div>
     </x-card>
 
-    <x-modal wire:model="modal" title="Audit details" box-class="max-w-4xl" separator>
-        @if($selected)
-            @php
-                $old = $selected->old_values ?? [];
-                $new = $selected->new_values ?? [];
-                $columns = array_values(array_unique(array_merge(array_keys($old), array_keys($new))));
-                $show = fn ($v) => $v === null ? '—' : (is_scalar($v) ? (string) $v : json_encode($v));
-            @endphp
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm mb-3">
-                <div><span class="text-gray-500">When:</span> {{ $selected->created_at?->format('d M Y H:i:s') }}</div>
-                <div><span class="text-gray-500">Action:</span> <strong>{{ str_replace('_', ' ', $selected->action) }}</strong></div>
-                <div><span class="text-gray-500">Who:</span> <strong>{{ $selected->username ?: '-' }}</strong> {{ $selected->user_name ? '('.$selected->user_name.')' : '' }}</div>
-                <div><span class="text-gray-500">User id:</span> {{ $selected->user_id ?: '-' }}</div>
-                <div><span class="text-gray-500">Table / record:</span> {{ $selected->table_name ?: '-' }} {{ $selected->record_id ? '#'.$selected->record_id : '' }}</div>
-                <div><span class="text-gray-500">Done from:</span> {{ $selected->operation ?: '-' }}</div>
-                <div><span class="text-gray-500">IP:</span> {{ $selected->ip ?: '-' }}</div>
-                <div class="md:col-span-2 truncate"><span class="text-gray-500">Page:</span> {{ $selected->http_method }} {{ $selected->url }}</div>
-                <div class="md:col-span-2 truncate"><span class="text-gray-500">Browser:</span> {{ $selected->user_agent ?: '-' }}</div>
-                @if($selected->notes)
-                    <div class="md:col-span-2"><span class="text-gray-500">Note:</span> {{ $selected->notes }}</div>
-                @endif
-            </div>
-
-            @if(count($columns))
-                <div class="overflow-x-auto">
-                    <table class="table table-sm table-zebra">
-                        <thead>
-                            <tr>
-                                <th>Field</th>
-                                @if($selected->old_values !== null)<th>Before</th>@endif
-                                @if($selected->new_values !== null)<th>{{ $selected->old_values !== null ? 'After' : 'Value' }}</th>@endif
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($columns as $column)
-                                <tr>
-                                    <td class="font-mono text-xs">{{ $column }}</td>
-                                    @if($selected->old_values !== null)<td class="break-all {{ $selected->new_values !== null ? 'text-error' : '' }}">{{ $show($old[$column] ?? null) }}</td>@endif
-                                    @if($selected->new_values !== null)<td class="break-all {{ $selected->old_values !== null ? 'text-success' : '' }}">{{ $show($new[$column] ?? null) }}</td>@endif
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
+    <x-modal wire:model="modal" title="Audit details" box-class="max-w-5xl" separator>
+        @if($detail)
+            @include('livewire.admin.partials.auditdetail', ['detail' => $detail])
         @endif
         <x-slot:actions>
             <x-button label="Close" @click="$wire.modal = false" />

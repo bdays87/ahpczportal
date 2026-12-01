@@ -3,6 +3,8 @@
 namespace App\Livewire\Admin;
 
 use App\Models\AuditLog;
+use App\Services\Tracking\AuditDetails;
+use App\Services\Tracking\SessionTracker;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -57,12 +59,12 @@ class Auditlogs extends Component
             ->when(trim((string) $this->username) !== '', fn ($q) => $q->where(function ($w) {
                 $w->where('username', 'like', '%'.trim($this->username).'%')->orWhere('user_name', 'like', '%'.trim($this->username).'%');
             }))
-            ->when($this->from, fn ($q) => $q->where('created_at', '>=', $this->from.' 00:00:00'))
-            ->when($this->to, fn ($q) => $q->where('created_at', '<=', $this->to.' 23:59:59'))
+            ->when(SessionTracker::dayBound((string) $this->from), fn ($q, $time) => $q->where('created_at', '>=', $time))
+            ->when(SessionTracker::dayBound((string) $this->to, true), fn ($q, $time) => $q->where('created_at', '<=', $time))
             ->when(trim((string) $this->search) !== '', fn ($q) => $q->where(function ($w) {
                 $s = '%'.trim($this->search).'%';
                 $w->where('record_id', 'like', $s)->orWhere('operation', 'like', $s)->orWhere('notes', 'like', $s)
-                    ->orWhere('old_values', 'like', $s)->orWhere('new_values', 'like', $s);
+                    ->orWhere('old_values', 'like', $s)->orWhere('new_values', 'like', $s)->orWhere('ip', 'like', $s);
             }))
             ->orderByDesc('id');
     }
@@ -87,15 +89,16 @@ class Auditlogs extends Component
         return response()->streamDownload(function () use ($query) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['When', 'Username', 'Name', 'Action', 'Table', 'Record', 'Operation', 'IP', 'Before', 'After', 'Notes']);
+            $safe = fn (array $row) => array_map(fn ($v) => is_string($v) && preg_match('/^[=+\-@\t\r]/', $v) ? "'".$v : $v, $row);
+            fputcsv($out, ['When', 'Username', 'Name', 'Action', 'Table', 'Record', 'Operation', 'IP', 'Device', 'Location', 'Sign-in no.', 'Page', 'Browser', 'Before', 'After', 'Notes']);
             foreach ($query->cursor() as $row) {
-                fputcsv($out, [
-                    $row->created_at?->format('Y-m-d H:i:s'), $row->username, $row->user_name, $row->action, $row->table_name, $row->record_id,
-                    $row->operation, $row->ip,
+                fputcsv($out, $safe([
+                    SessionTracker::local($row->created_at), $row->username, $row->user_name, $row->action, $row->table_name, $row->record_id,
+                    $row->operation, $row->ip, $row->device, $row->location, $row->login_history_id, $row->url, $row->user_agent,
                     $row->old_values ? json_encode($row->old_values, JSON_UNESCAPED_UNICODE) : '',
                     $row->new_values ? json_encode($row->new_values, JSON_UNESCAPED_UNICODE) : '',
                     $row->notes,
-                ]);
+                ]));
             }
             fclose($out);
         }, 'audit-log-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv']);
@@ -105,6 +108,7 @@ class Auditlogs extends Component
     {
         return view('livewire.admin.auditlogs', [
             'logs' => $this->filtered()->paginate(30),
+            'detail' => $this->selected && $this->modal ? AuditDetails::for($this->selected) : null,
             'tables' => AuditLog::query()->whereNotNull('table_name')->distinct()->orderBy('table_name')->pluck('table_name'),
         ]);
     }

@@ -30,7 +30,7 @@
 <body>
     <div class="footer">
         <table><tr>
-            <td>{{ config('app.name') }} &middot; Printed {{ now()->format('d M Y H:i') }}</td>
+            <td>{{ config('app.name') }} &middot; Printed {{ \App\Services\Tracking\SessionTracker::local(now(), 'd M Y H:i') }}</td>
             <td class="right">Page <span class="page"></span></td>
         </tr></table>
     </div>

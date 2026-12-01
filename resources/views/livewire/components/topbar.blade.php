@@ -37,6 +37,7 @@
                     <div class="text-xs text-gray-500">{{ auth()->user()->email }}</div>
                 </div>
                 <x-menu-item title="Profile Settings" class="text-gray-500" icon="o-cog-6-tooth" link="{{ auth()->user()->accounttype_id == 1 ? route('admin.profile-settings') : route('customer.profile-settings') }}" />
+                <x-menu-item title="My sign-ins" class="text-gray-500" icon="o-finger-print" link="{{ route('mysignins.index') }}" />
                 <x-menu-item 
                     title="Sign Out" 
                     icon="o-arrow-right-on-rectangle" 
