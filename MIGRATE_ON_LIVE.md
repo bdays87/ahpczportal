@@ -40,6 +40,7 @@ php artisan migrate --path=database/migrations/2026_11_30_000004_add_financerepo
 php artisan migrate --path=database/migrations/2026_12_01_000001_add_transactions_to_customer_sage_statements.php --force
 php artisan migrate --path=database/migrations/2026_12_02_000001_create_activity_tracking_tables.php --force
 php artisan migrate --path=database/migrations/2026_12_02_000002_add_regnumbers_submodule.php --force
+php artisan migrate --path=database/migrations/2026_12_02_000003_create_data_cleanup.php --force
 ```
 
 Step 15 (`2026_12_02_000001_create_activity_tracking_tables.php`) creates `login_histories` and `page_visits`, adds

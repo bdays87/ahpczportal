@@ -180,6 +180,7 @@ Route::group([
     Volt::route('/voting', ElectionVoting::class)->name('voting.elections');
     Volt::route('/datamanagement', Datamanagement::class)->name('datamanagement.index');
     Route::get('/auditlogs', \App\Livewire\Admin\Auditlogs::class)->name('auditlogs.index');
+    Route::get('/datacleanup', \App\Livewire\Admin\Datacleanup::class)->name('datacleanup.index');
     Route::get('/loginhistory', \App\Livewire\Admin\Loginhistories::class)->name('loginhistory.index');
     Route::get('/mysignins', \App\Livewire\Admin\Loginhistories::class)->name('mysignins.index');
     Route::get('/financeaudit', \App\Livewire\Admin\Financeaudit::class)->name('financeaudit.index');

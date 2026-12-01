@@ -13,6 +13,9 @@
                 <x-icon name="o-bars-3" class="cursor-pointer text-lg" />
             </label>
             
+            {{-- Light / dark --}}
+            <x-theme-toggle class="btn btn-ghost btn-circle btn-sm" darkTheme="dark" lightTheme="lofi" darkClass="dark" lightClass="lofi" title="Light or dark" />
+
             {{-- Notifications - hidden on mobile to save space --}}
        <livewire:components.notifications/>
          

@@ -6,6 +6,24 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ isset($title) ? $title.' - '.config('app.name') : config('app.name') }}</title>
 
+    {{-- Apply the chosen theme before the page is drawn, and again after each page change --}}
+    <script>
+        (function () {
+            const apply = () => {
+                let theme = null;
+                try { theme = (localStorage.getItem('mary-theme') || '').replaceAll('"', ''); } catch (e) {}
+                // Light until the person chooses dark; saved so the toggle button agrees
+                if (!theme) {
+                    theme = 'lofi';
+                    try { localStorage.setItem('mary-theme', '"lofi"'); localStorage.setItem('mary-class', '"lofi"'); } catch (e) {}
+                }
+                document.documentElement.setAttribute('data-theme', theme);
+                document.documentElement.classList.toggle('dark', theme === 'dark');
+            };
+            apply();
+            if (!window.__themeHooked) { window.__themeHooked = true; document.addEventListener('livewire:navigated', apply); }
+        })();
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     {!! PwaKit::head() !!}
 </head>

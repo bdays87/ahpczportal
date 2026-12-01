@@ -14,6 +14,8 @@ return [
         'whatsapp_messages', 'whatsapp_sessions', 'invoice_sequences',
         // Sign-in tracking has its own screens
         'login_histories', 'page_visits',
+        // Holds the copies of removed rows; the removals themselves are logged
+        'deleted_batches',
         // Bulk-import staging tables (thousands of rows). What they create in the real tables is still logged.
         'customerapplicationimports', 'customercdpimports', 'customerimports', 'customerprofessionimports',
         'customerregistrationimports', 'customeruserimports', 'professionimports',
