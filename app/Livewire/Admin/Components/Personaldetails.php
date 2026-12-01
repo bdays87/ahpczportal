@@ -10,6 +10,14 @@ use Mary\Traits\Toast;
 
 class Personaldetails extends Component
 {
+    use \App\Livewire\Concerns\GeneratesRegnumbers;
+
+    /** Only this customer's professions can be given a number from their profile. */
+    protected function generatable(): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Models\Customerprofession::where('customer_id', $this->customer->id);
+    }
+
     use Toast;
 
     public $customer;

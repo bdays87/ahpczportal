@@ -41,7 +41,9 @@ class Applicationapprovals extends Component
     }
 
     public function getcustomerprofessions(){
-        $data= $this->repo->getAll($this->status,$this->year);
+        // Latest entry first
+        $data = $this->repo->getAll($this->status, $this->year)->getCollection()
+            ->sortBy([['updated_at', 'desc'], ['id', 'desc']])->values();
    
         if($this->search){
             $data = $data->map(function($item){

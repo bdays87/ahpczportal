@@ -179,7 +179,7 @@ class ProfessionFlow
             'employmentstatus_id' => $d['estatus_id'],
             'employmentlocation_id' => $d['eloc_id'],
             'employmentsector' => $d['esector'],
-            'registrationnumber' => $profession->prefix.$customer->regnumber,
+            'registrationnumber' => null,
         ]);
 
         if (($response['status'] ?? '') !== 'success') {
@@ -191,7 +191,7 @@ class ProfessionFlow
         }
 
         $cp = Customerprofession::where('uuid', $response['data'])->first();
-        $this->wa->sendText($phone, "*{$profession->name}* has been added to your record (registration number *{$cp->registrationnumber}*). Next are your documents and qualifications.");
+        $this->wa->sendText($phone, "*{$profession->name}* has been added to your record. Your registration number is issued after approval. Next are your documents and qualifications.");
         $this->continueProfession($phone, $customer, $session, $cp);
     }
 

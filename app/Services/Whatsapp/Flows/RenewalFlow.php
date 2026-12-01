@@ -55,7 +55,7 @@ class RenewalFlow
         $this->wa->sendList($phone, 'Which profession do you want to renew?', 'Choose', $eligible->map(fn ($cp) => [
             'id' => 'ren_p_'.$cp->id,
             'title' => mb_substr($cp->profession->name ?? 'Profession', 0, 24),
-            'description' => $cp->registrationnumber,
+            'description' => $cp->registrationnumber ?: 'Number not issued yet',
         ])->values()->all());
     }
 

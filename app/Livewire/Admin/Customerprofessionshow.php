@@ -18,6 +18,13 @@ use Mary\Traits\Toast;
 
 class Customerprofessionshow extends Component
 {
+    use \App\Livewire\Concerns\GeneratesRegnumbers;
+
+    protected function generatable(): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Models\Customerprofession::whereKey($this->customerprofession_id);
+    }
+
     use Toast,WithFileUploads;
 
     public $uuid;
