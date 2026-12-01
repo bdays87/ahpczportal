@@ -18,11 +18,15 @@
             <x-tab name="all" label="All" icon="o-list-bullet">
                 <x-table :headers="$headers" :rows="$banktransactions" with-pagination>
                     @scope('cell_transaction_date', $txn)
-                        {{ $txn->transaction_date->format('d M Y') }}
+                        {{ $txn->transaction_date?->format('d M Y') ?? $txn->getRawOriginal('transaction_date') }}
                     @endscope
                     
                     @scope('cell_amount', $txn)
-                        <span class="font-mono">{{ $txn->currency?->code ?? 'USD' }} {{ number_format($txn->amount, 2) }}</span>
+                        @if($txn->amount !== null)
+                            <span class="font-mono">{{ $txn->currency?->name }} {{ number_format((float) $txn->amount, 2) }}</span>
+                        @else
+                            <span class="text-error text-xs">Check amount: "{{ $txn->getRawOriginal('amount') }}"</span>
+                        @endif
                     @endscope
                     
                     @scope('cell_customer.name', $txn)
@@ -67,11 +71,15 @@
             <x-tab name="PENDING" label="Pending" icon="o-clock">
                 <x-table :headers="$headers" :rows="$banktransactions" with-pagination>
                     @scope('cell_transaction_date', $txn)
-                        {{ $txn->transaction_date->format('d M Y') }}
+                        {{ $txn->transaction_date?->format('d M Y') ?? $txn->getRawOriginal('transaction_date') }}
                     @endscope
                     
                     @scope('cell_amount', $txn)
-                        <span class="font-mono">{{ $txn->currency?->code ?? 'USD' }} {{ number_format($txn->amount, 2) }}</span>
+                        @if($txn->amount !== null)
+                            <span class="font-mono">{{ $txn->currency?->name }} {{ number_format((float) $txn->amount, 2) }}</span>
+                        @else
+                            <span class="text-error text-xs">Check amount: "{{ $txn->getRawOriginal('amount') }}"</span>
+                        @endif
                     @endscope
                     
                     @scope('cell_customer.name', $txn)
@@ -105,11 +113,15 @@
             <x-tab name="CLAIMED" label="Claimed" icon="o-check-circle">
                 <x-table :headers="$headers" :rows="$banktransactions" with-pagination>
                     @scope('cell_transaction_date', $txn)
-                        {{ $txn->transaction_date->format('d M Y') }}
+                        {{ $txn->transaction_date?->format('d M Y') ?? $txn->getRawOriginal('transaction_date') }}
                     @endscope
                     
                     @scope('cell_amount', $txn)
-                        <span class="font-mono">{{ $txn->currency?->code ?? 'USD' }} {{ number_format($txn->amount, 2) }}</span>
+                        @if($txn->amount !== null)
+                            <span class="font-mono">{{ $txn->currency?->name }} {{ number_format((float) $txn->amount, 2) }}</span>
+                        @else
+                            <span class="text-error text-xs">Check amount: "{{ $txn->getRawOriginal('amount') }}"</span>
+                        @endif
                     @endscope
                     
                     @scope('cell_customer.name', $txn)

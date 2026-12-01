@@ -110,7 +110,11 @@ class Viewregistration extends Component
             'status' => $this->status,
         ]);
         if($response['status'] == "success"){
-            $this->success($response['message']);
+            $this->decisionmodal = false;
+            // Decided: back to the list, where it no longer appears
+            $this->success($this->status === 'APPROVED' ? 'Registration approved' : 'Registration decision saved', redirectTo: route('registrationapprovals.index'));
+
+            return;
         }else{
             $this->error($response['message']);
         }

@@ -622,12 +622,16 @@ public function uploadDocument(array $data)
                         $user->notify(new AssessmentApprovalnotification($data['status']));
                     }
                 } elseif ($data['commenttype'] == 'Registration') {
-                    $customerregistration = $this->customerprofessionregistration->where('customerprofession_id', $customerprofession->id)->first();
+                    // Without a registration record the approval would change nothing and the person would stay listed
+                    $customerregistration = $this->customerprofessionregistration->where('customerprofession_id', $customerprofession->id)->first()
+                        ?? $this->customerprofessionregistration->create(['customerprofession_id' => $customerprofession->id,
+                            'customer_id' => $customerprofession->customer_id, 'year' => date('Y'), 'status' => 'AWAITING']);
                     if ($customerregistration) {
                         // Keep the customer's existing registration number when they have one
                         $certificatenumber = $customerprofession->customer->regnumber ?: $this->generalutils->generatecertificatenumber($customerregistration->year, $customerprofession->profession->prefix, $customerregistration->id);
                         $customerregistration->update(['status' => 'APPROVED', 'registrationdate' => date('Y-m-d'), 'user_id' => Auth::user()->id, 'certificatenumber' => $certificatenumber]);
-                        $user = $customerprofession->customer->customeruser->user;
+                        // Some imported practitioners have no login; that must not stop the approval
+                        $user = $customerprofession->customer->customeruser?->user;
                         if ($customerprofession->customertype_id == 3) {
                             $customerprofession->update(['status' => 'APPROVED', 'registertype_id' => $data['registertype_id'], 'tire_id' => $data['tire_id']]);
                         } else {
@@ -638,7 +642,7 @@ public function uploadDocument(array $data)
                             }
                             $customerprofession->update(['status' => 'PENDING']);
                         }
-                        $user->notify(new RegistrationApprovalNotification($customerprofession->customer, $customerprofession->profession, $data['status'], $data['comment']));
+                        $user?->notify(new RegistrationApprovalNotification($customerprofession->customer, $customerprofession->profession, $data['status'], $data['comment']));
                     }
 
                 } elseif ($data['commenttype'] == 'Application') {
@@ -662,8 +666,8 @@ public function uploadDocument(array $data)
                     }
                 }
                 $customerprofession->update(['status' => 'REJECTED']);
-                $customerprofession->registration->update(['status' => 'REJECTED']);
-                $customerprofession->applications->last()->update(['status' => 'REJECTED']);
+                $customerprofession->registration?->update(['status' => 'REJECTED']);
+                $customerprofession->applications->last()?->update(['status' => 'REJECTED']);
                 $this->invoice->where('source', 'customerprofession')->where('source_id', $customerprofession->id)->where('status', 'PENDING')->update(['status' => 'CANCELLED']);
             }
             unset($data['status']);
