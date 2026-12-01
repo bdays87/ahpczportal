@@ -52,6 +52,9 @@ class SageConnectorController extends Controller
             });
     }
 
+    /** Queued by staff on the Sage Sync page first, then new records, then earlier failures. */
+    private const QUEUE_ORDER = "CASE WHEN sage_sync_status = 'PENDING' THEN 0 WHEN sage_sync_status = 'FAILED' THEN 2 ELSE 1 END";
+
     /**
      * Optional ?codes=A,B restricts a sync to specific customer codes (registration numbers).
      * Used to test the integration with one or two practitioners before opening it up.
@@ -79,15 +82,19 @@ class SageConnectorController extends Controller
             $customers = Customerprofession::query()
                 ->with('customer')
                 ->where('status', 'APPROVED')
-                ->where('updated_at', '>=', $sinceDate)
+                // Approved recently (profession, registration or practising application), or queued by staff
+                ->where(fn ($q) => $q->where('sage_sync_status', 'PENDING')
+                    ->orWhere('updated_at', '>=', $sinceDate)
+                    ->orWhereHas('registration', fn ($r) => $r->where('updated_at', '>=', $sinceDate))
+                    ->orWhereHas('applications', fn ($a) => $a->where('updated_at', '>=', $sinceDate)))
                 ->whereNotNull('registrationnumber')
                 ->where('registrationnumber', '!=', '')
                 ->when($this->codes($request), fn ($q, $codes) => $q->whereIn('registrationnumber', $codes))
                 ->whereHas('applications', fn ($q) => $q->where('status', 'APPROVED'))
                 ->whereHas('registration', fn ($q) => $q->where('status', 'APPROVED'))
                 ->where(fn ($q) => $this->pendingOrRetryable($q))
-                // Never-tried records first, so a batch that keeps failing cannot hold up the rest of the queue
-                ->orderByRaw("CASE WHEN sage_sync_status = 'FAILED' THEN 1 ELSE 0 END")
+                // Failures go last, so a batch that keeps failing cannot hold up the rest of the queue
+                ->orderByRaw(self::QUEUE_ORDER)
                 ->orderBy('id')
                 ->limit($limit)
                 ->get()
@@ -134,14 +141,17 @@ class SageConnectorController extends Controller
 
             $invoices = Invoice::query()
                 ->where('status', 'PAID')
-                ->where('created_at', '>=', $sinceDate)
+                // Paid recently (an old invoice settled today counts), or queued by staff
+                ->where(fn ($q) => $q->where('sage_sync_status', 'PENDING')
+                    ->orWhere('created_at', '>=', $sinceDate)
+                    ->orWhereHas('receipts', fn ($r) => $r->where('created_at', '>=', $sinceDate)))
                 ->whereHas('customer.customerprofessions', function ($query) use ($request) {
                     $query->where('sage_sync_status', 'SYNCED')
                         ->whereNotNull('sage_customer_code')
                         ->when($this->codes($request), fn ($q, $codes) => $q->whereIn('sage_customer_code', $codes));
                 })
                 ->where(fn ($query) => $this->pendingOrRetryable($query))
-                ->orderByRaw("CASE WHEN sage_sync_status = 'FAILED' THEN 1 ELSE 0 END")
+                ->orderByRaw(self::QUEUE_ORDER)
                 ->orderBy('id')
                 ->limit($limit)
                 ->get()

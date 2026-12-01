@@ -1,329 +1,126 @@
-<div>
+<div wire:poll.15s>
     <x-breadcrumbs :items="$breadcrumbs" class="bg-base-300 p-3 rounded-box mt-2" />
 
-    {{-- Stats Cards --}}
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
-        {{-- Customers Stats --}}
-        <x-card title="Customers Sync" class="border-2 border-primary">
-            <div class="space-y-2">
-                <div class="flex justify-between">
-                    <span>Pending:</span>
-                    <x-badge value="{{ $stats['customers']['pending'] }}" class="badge-warning" />
-                </div>
-                <div class="flex justify-between">
-                    <span>Synced:</span>
-                    <x-badge value="{{ $stats['customers']['synced'] }}" class="badge-success" />
-                </div>
-                <div class="flex justify-between">
-                    <span>Failed:</span>
-                    <x-badge value="{{ $stats['customers']['failed'] }}" class="badge-error" />
-                </div>
-            </div>
-        </x-card>
+    {{-- Is the connector talking to the portal? --}}
+    @if($connection['online'])
+        <x-alert class="alert-success mt-4" icon="o-check-circle"
+            title="Connected to Sage connector. Last contact {{ $connection['at']->diffForHumans() }}." />
+    @else
+        <x-alert class="alert-error mt-4" icon="o-exclamation-triangle"
+            title="{{ $connection['at'] ? 'Not connected: the Sage connector last contacted the portal '.$connection['at']->diffForHumans().'.' : 'Not connected: the Sage connector has not contacted the portal yet.' }} Please tell IT." />
+    @endif
+    @if($connection['codes'])
+        <x-alert class="alert-warning mt-2" icon="o-beaker"
+            title="Test mode: only these customer codes are being sent to Sage: {{ implode(', ', $connection['codes']) }}" />
+    @endif
 
-        {{-- Invoices Stats --}}
-        <x-card title="Invoices Sync" class="border-2 border-info">
-            <div class="space-y-2">
-                <div class="flex justify-between">
-                    <span>Pending:</span>
-                    <x-badge value="{{ $stats['invoices']['pending'] }}" class="badge-warning" />
-                </div>
-                <div class="flex justify-between">
-                    <span>Synced:</span>
-                    <x-badge value="{{ $stats['invoices']['synced'] }}" class="badge-success" />
-                </div>
-                <div class="flex justify-between">
-                    <span>Failed:</span>
-                    <x-badge value="{{ $stats['invoices']['failed'] }}" class="badge-error" />
-                </div>
-            </div>
-        </x-card>
+    <p class="text-sm text-gray-500 mt-3">
+        Approved practitioners and paid invoices are sent to Sage automatically. Use <strong>Send to Sage</strong>
+        for an older record, or to try a failed one again. This page refreshes by itself.
+    </p>
 
-        {{-- Statements Stats --}}
-        <x-card title="Sage Statements" class="border-2 border-accent">
-            <div class="space-y-2">
-                <div class="flex justify-between">
-                    <span>Total Balance:</span>
-                    <span class="font-bold">USD {{ number_format($stats['statements']['total_balance'], 2) }}</span>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+        @foreach(['customers' => 'Customers', 'invoices' => 'Paid invoices'] as $key => $label)
+            <x-card title="{{ $label }}" class="border border-gray-200">
+                <div class="flex gap-6">
+                    <div><div class="text-2xl font-bold text-green-600">{{ $stats[$key]['synced'] }}</div><div class="text-xs text-gray-500">In Sage</div></div>
+                    <div><div class="text-2xl font-bold text-amber-600">{{ $stats[$key]['queued'] }}</div><div class="text-xs text-gray-500">Queued</div></div>
+                    <div><div class="text-2xl font-bold text-red-600">{{ $stats[$key]['failed'] }}</div><div class="text-xs text-gray-500">Failed</div></div>
                 </div>
-                <div class="flex justify-between">
-                    <span>With Balance:</span>
-                    <x-badge value="{{ $stats['statements']['customers_with_balance'] }}" class="badge-info" />
-                </div>
-            </div>
-        </x-card>
+            </x-card>
+        @endforeach
     </div>
 
-    {{-- Tabs and Filters --}}
-    <x-card class="mt-5 border-2 border-gray-200">
-        <x-slot:menu>
-            <x-input type="text" placeholder="Search" wire:model.live="search" icon="o-magnifying-glass" />
-            
-            <x-select wire:model.live="filterStatus" :options="[
-                ['value' => 'all', 'label' => 'All Status'],
-                ['value' => 'pending', 'label' => 'Pending'],
-                ['value' => 'synced', 'label' => 'Synced'],
-                ['value' => 'failed', 'label' => 'Failed'],
-            ]" option-value="value" option-label="label" />
-        </x-slot:menu>
-
-        {{-- Tabs --}}
-        <div class="flex justify-between items-center mb-4">
-            <div class="tabs tabs-boxed">
-                <a class="tab {{ $activeTab === 'customers' ? 'tab-active' : '' }}" 
-                   wire:click="setTab('customers')">
-                    Customers
-                </a>
-                <a class="tab {{ $activeTab === 'invoices' ? 'tab-active' : '' }}" 
-                   wire:click="setTab('invoices')">
-                    Invoices
-                </a>
-            </div>
-
-            {{-- Bulk Action Buttons --}}
+    <x-card class="mt-4 border border-gray-200">
+        <div class="flex flex-wrap justify-between items-center gap-3">
             <div class="flex gap-2">
-                @if($activeTab === 'customers')
-                    <x-button icon="o-arrow-up-tray" 
-                             label="Push All Approved" 
-                             class="btn-sm btn-primary" 
-                             wire:click="pushAllCustomers" 
-                             wire:confirm="Queue all approved customers with approved applications for sync?"
-                             spinner />
-                    
-                    @if($filterStatus === 'failed')
-                        <x-button icon="o-arrow-path" 
-                                 label="Retry All Failed" 
-                                 class="btn-sm btn-warning" 
-                                 wire:click="retryAllFailed" 
-                                 wire:confirm="Retry all failed customer syncs?"
-                                 spinner />
-                    @endif
-
-                    @if(count($selectedCustomers) > 0)
-                        <x-button icon="o-arrow-up-tray" 
-                                 label="Push Selected ({{ count($selectedCustomers) }})" 
-                                 class="btn-sm btn-accent" 
-                                 wire:click="pushSelectedCustomers" 
-                                 spinner />
-                    @endif
-                @else
-                    <x-button icon="o-arrow-up-tray" 
-                             label="Push All Paid" 
-                             class="btn-sm btn-primary" 
-                             wire:click="pushAllInvoices" 
-                             wire:confirm="Queue all paid invoices for sync?"
-                             spinner />
-                    
-                    @if($filterStatus === 'failed')
-                        <x-button icon="o-arrow-path" 
-                                 label="Retry All Failed" 
-                                 class="btn-sm btn-warning" 
-                                 wire:click="retryAllFailed" 
-                                 wire:confirm="Retry all failed invoice syncs?"
-                                 spinner />
-                    @endif
-
-                    @if(count($selectedInvoices) > 0)
-                        <x-button icon="o-arrow-up-tray" 
-                                 label="Push Selected ({{ count($selectedInvoices) }})" 
-                                 class="btn-sm btn-accent" 
-                                 wire:click="pushSelectedInvoices" 
-                                 spinner />
-                    @endif
-                @endif
+                <x-button label="Customers" class="btn-sm {{ $activeTab === 'customers' ? 'btn-primary' : 'btn-outline' }}" wire:click="setTab('customers')" />
+                <x-button label="Paid invoices" class="btn-sm {{ $activeTab === 'invoices' ? 'btn-primary' : 'btn-outline' }}" wire:click="setTab('invoices')" />
             </div>
+            @if($stats[$activeTab]['failed'] > 0)
+                <x-button label="Try all failed again" icon="o-arrow-path" class="btn-sm btn-warning"
+                    wire:click="retryAllFailed" wire:confirm="Send all failed records to Sage again?" spinner />
+            @endif
         </div>
 
-        {{-- Customers Table --}}
-        @if($activeTab === 'customers')
-        <table class="table table-zebra">
-            <thead>
-                <tr>
-                    <th>
-                        <input type="checkbox" wire:model.live="selectAll" class="checkbox checkbox-sm" />
-                    </th>
-                    <th>Customer</th>
-                    <th>Email</th>
-                    <th>Profession</th>
-                    <th>Sage Code</th>
-                    <th>Status</th>
-                    <th>Synced At</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($customers as $profession)
-                <tr>
-                    <td>
-                        <input type="checkbox" 
-                               wire:model.live="selectedCustomers" 
-                               value="{{ $profession->id }}" 
-                               class="checkbox checkbox-sm" />
-                    </td>
-                    <td>{{ $profession->customer->name }} {{ $profession->customer->surname }}</td>
-                    <td>{{ $profession->customer->email }}</td>
-                    <td>{{ $profession->profession->name ?? 'N/A' }}</td>
-                    <td>
-                        @if($profession->sage_customer_code)
-                            <span class="font-mono text-sm">{{ $profession->sage_customer_code }}</span>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mt-3">
+            <div class="md:col-span-3">
+                <x-input placeholder="{{ $activeTab === 'customers' ? 'Search name or registration number' : 'Search invoice number, name or registration number' }}"
+                    wire:model.live.debounce.400ms="search" icon="o-magnifying-glass" />
+            </div>
+            <select class="select select-bordered w-full" wire:change="setFilter($event.target.value)">
+                @foreach(['all' => 'All', 'notsent' => 'Not sent', 'queued' => 'Queued', 'synced' => 'In Sage', 'failed' => 'Failed'] as $value => $label)
+                    <option value="{{ $value }}" @selected($filterStatus === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="overflow-x-auto mt-3">
+            <table class="table table-zebra">
+                <thead>
+                    <tr>
+                        @if($activeTab === 'customers')
+                            <th>Registration no.</th><th>Name</th><th>Profession</th>
                         @else
-                            <span class="text-gray-400">-</span>
+                            <th>Invoice</th><th>Customer</th><th>Amount</th>
                         @endif
-                    </td>
-                    <td>
+                        <th>Sage</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($rows as $row)
                         @php
-                            $statusClass = match($profession->sage_sync_status) {
-                                'SYNCED' => 'badge-success',
-                                'PENDING', 'SYNCING' => 'badge-warning',
-                                'FAILED' => 'badge-error',
-                                default => 'badge-ghost'
-                            };
+                            $isCustomer = $activeTab === 'customers';
+                            $status = $row->sage_sync_status;
+                            $problem = $status === 'SYNCED' ? null : ($isCustomer ? $this->customerProblem($row) : $this->invoiceProblem($row));
                         @endphp
-                        <x-badge :value="$profession->sage_sync_status ?? 'PENDING'" :class="$statusClass" />
-                    </td>
-                    <td>
-                        @if($profession->sage_synced_at)
-                            {{ $profession->sage_synced_at->format('Y-m-d H:i') }}
-                        @else
-                            <span class="text-gray-400">Not synced</span>
-                        @endif
-                    </td>
-                    <td>
-                        @if($profession->sage_sync_status === 'FAILED')
-                            <x-button icon="o-arrow-path" 
-                                     label="Retry" 
-                                     class="btn-xs btn-warning" 
-                                     wire:click="retrySyncCustomer({{ $profession->id }})" 
-                                     spinner />
-                            
-                            @if($profession->sage_sync_error)
-                                <x-button icon="o-exclamation-triangle" 
-                                         label="Error" 
-                                         class="btn-xs btn-error btn-outline" 
-                                         onclick="alert('{{ addslashes($profession->sage_sync_error) }}')" />
+                        <tr wire:key="{{ $activeTab }}-{{ $row->id }}">
+                            @if($isCustomer)
+                                <td class="font-mono text-sm">{{ $row->registrationnumber ?: '—' }}</td>
+                                <td>{{ trim(($row->customer->name ?? '').' '.($row->customer->surname ?? '')) }}</td>
+                                <td>{{ $row->profession->name ?? '—' }}</td>
+                            @else
+                                <td class="font-mono text-sm">
+                                    {{ $row->invoice_number }}
+                                    <div class="text-xs text-gray-500 font-sans">{{ $row->description }}</div>
+                                </td>
+                                <td>{{ trim(($row->customer->name ?? '').' '.($row->customer->surname ?? '')) }}</td>
+                                <td>{{ $row->currency->name ?? '' }} {{ number_format((float) $row->amount, 2) }}</td>
                             @endif
-                        @else
-                            <x-button icon="o-arrow-up-tray" 
-                                     label="Push" 
-                                     class="btn-xs btn-ghost" 
-                                     wire:click="retrySyncCustomer({{ $profession->id }})" 
-                                     spinner />
-                        @endif
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="8" class="text-center text-gray-500 p-5">
-                        No customers found
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-
-        <div class="mt-4">
-            {{ $customers->links() }}
+                            <td class="max-w-md">
+                                @if($status === 'SYNCED')
+                                    <x-badge value="In Sage" class="badge-success" />
+                                    <div class="text-xs text-gray-500">
+                                        {{ $isCustomer ? $row->sage_customer_code : $row->sage_invoice_number }}
+                                        @if($row->sage_synced_at) · {{ \Carbon\Carbon::parse($row->sage_synced_at)->diffForHumans() }} @endif
+                                    </div>
+                                @elseif($status === 'FAILED')
+                                    <x-badge value="Failed" class="badge-error" />
+                                    <div class="text-xs text-red-600 break-words">{{ $row->sage_sync_error }}</div>
+                                @elseif($status === 'PENDING')
+                                    <x-badge value="Queued" class="badge-warning" />
+                                @else
+                                    <x-badge value="Not sent" class="badge-ghost" />
+                                @endif
+                                @if($problem)
+                                    <div class="text-xs text-amber-700">{{ $problem }}</div>
+                                @endif
+                            </td>
+                            <td class="text-right">
+                                @if($status !== 'SYNCED' && $status !== 'PENDING' && ! $problem)
+                                    <x-button label="{{ $status === 'FAILED' ? 'Try again' : 'Send to Sage' }}" icon="o-arrow-up-tray"
+                                        class="btn-xs btn-primary"
+                                        wire:click="{{ $isCustomer ? 'sendCustomer' : 'sendInvoice' }}({{ $row->id }})" spinner />
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="text-center text-gray-500 p-5">Nothing found.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
-        @endif
 
-        {{-- Invoices Table --}}
-        @if($activeTab === 'invoices')
-        <table class="table table-zebra">
-            <thead>
-                <tr>
-                    <th>
-                        <input type="checkbox" wire:model.live="selectAll" class="checkbox checkbox-sm" />
-                    </th>
-                    <th>Invoice #</th>
-                    <th>Customer</th>
-                    <th>Amount</th>
-                    <th>Sage Invoice #</th>
-                    <th>Outstanding</th>
-                    <th>Status</th>
-                    <th>Synced At</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($invoices as $invoice)
-                <tr>
-                    <td>
-                        <input type="checkbox" 
-                               wire:model.live="selectedInvoices" 
-                               value="{{ $invoice->id }}" 
-                               class="checkbox checkbox-sm" />
-                    </td>
-                    <td class="font-mono text-sm">{{ $invoice->invoice_number }}</td>
-                    <td>{{ $invoice->customer->name ?? 'N/A' }} {{ $invoice->customer->surname ?? '' }}</td>
-                    <td>{{ $invoice->currency->name ?? 'USD' }} {{ number_format($invoice->amount, 2) }}</td>
-                    <td>
-                        @if($invoice->sage_invoice_number)
-                            <span class="font-mono text-sm">{{ $invoice->sage_invoice_number }}</span>
-                        @else
-                            <span class="text-gray-400">-</span>
-                        @endif
-                    </td>
-                    <td>
-                        @if($invoice->sage_outstanding !== null)
-                            USD {{ number_format($invoice->sage_outstanding, 2) }}
-                        @else
-                            <span class="text-gray-400">-</span>
-                        @endif
-                    </td>
-                    <td>
-                        @php
-                            $statusClass = match($invoice->sage_sync_status) {
-                                'SYNCED' => 'badge-success',
-                                'PENDING', 'SYNCING' => 'badge-warning',
-                                'FAILED' => 'badge-error',
-                                default => 'badge-ghost'
-                            };
-                        @endphp
-                        <x-badge :value="$invoice->sage_sync_status ?? 'PENDING'" :class="$statusClass" />
-                    </td>
-                    <td>
-                        @if($invoice->sage_synced_at)
-                            {{ $invoice->sage_synced_at->format('Y-m-d H:i') }}
-                        @else
-                            <span class="text-gray-400">Not synced</span>
-                        @endif
-                    </td>
-                    <td>
-                        @if($invoice->sage_sync_status === 'FAILED')
-                            <x-button icon="o-arrow-path" 
-                                     label="Retry" 
-                                     class="btn-xs btn-warning" 
-                                     wire:click="retrySyncInvoice({{ $invoice->id }})" 
-                                     spinner />
-                            
-                            @if($invoice->sage_sync_error)
-                                <x-button icon="o-exclamation-triangle" 
-                                         label="Error" 
-                                         class="btn-xs btn-error btn-outline" 
-                                         onclick="alert('{{ addslashes($invoice->sage_sync_error) }}')" />
-                            @endif
-                        @else
-                            <x-button icon="o-arrow-up-tray" 
-                                     label="Push" 
-                                     class="btn-xs btn-ghost" 
-                                     wire:click="retrySyncInvoice({{ $invoice->id }})" 
-                                     spinner />
-                        @endif
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="9" class="text-center text-gray-500 p-5">
-                        No invoices found
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-
-        <div class="mt-4">
-            {{ $invoices->links() }}
-        </div>
-        @endif
+        <div class="mt-4">{{ $rows->links() }}</div>
     </x-card>
 </div>

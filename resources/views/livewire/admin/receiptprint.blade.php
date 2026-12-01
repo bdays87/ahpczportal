@@ -1,7 +1,11 @@
 <div class="max-w-3xl mx-auto my-8 px-4">
 
     <div class="no-print flex justify-end gap-2 mb-4">
-        <x-button label="Print" icon="o-printer" class="btn-primary" onclick="window.print()" />
+        @if($invoice->receipts->isNotEmpty())
+            <x-button label="Download official receipt (PDF)" icon="o-document-arrow-down" class="btn-primary"
+                link="{{ route('finance.invoicereceipts.pdf', $invoice->uuid) }}" no-wire-navigate />
+        @endif
+        <x-button label="Print" icon="o-printer" class="btn-outline" onclick="window.print()" />
         <x-button label="Close" icon="o-x-mark" class="btn-ghost" onclick="window.close()" />
     </div>
 
@@ -67,6 +71,8 @@
                     <td class="py-2 font-mono">{{ $receipt->receipt_number }}</td>
                     <td class="py-2 text-right">{{ $receipt->currency->name ?? $invoice->currency->name }} {{ number_format($receipt->amount, 2) }}</td>
                     <td class="py-2 text-right no-print">
+                        <x-button icon="o-document-arrow-down" class="btn-xs btn-outline" tooltip="Download this receipt"
+                            link="{{ route('finance.receipt.pdf', $receipt->id) }}" no-wire-navigate />
                         @can('invoices.receipt')
                         <x-button icon="o-trash" class="btn-xs btn-outline btn-error" tooltip="Delete this receipt"
                             wire:click="deletereceipt({{ $receipt->id }})"

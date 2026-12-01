@@ -2,116 +2,50 @@
 
 namespace App\Livewire\Admin;
 
+use App\Http\Middleware\VerifySageConnectorApiKey;
 use App\Models\Customerprofession;
 use App\Models\Invoice;
-use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Mary\Traits\Toast;
 
+/**
+ * The staff view of the Sage integration. The connector next to Sage collects records by itself
+ * (about every minute); this page shows what happened and lets staff send or retry a record.
+ * "Sending" only queues the record (status PENDING): the connector picks it up on its next call.
+ */
 class SageSyncStatus extends Component
 {
     use WithPagination, Toast;
 
     public $activeTab = 'customers';
+
     public $filterStatus = 'all';
+
     public $search = '';
-    public $selectedCustomers = [];
-    public $selectedInvoices = [];
-    public $selectAll = false;
 
     public $breadcrumbs = [];
 
     public function mount()
     {
+        abort_unless(auth()->user()?->can('datamanagement.access'), 403);
+
         $this->breadcrumbs = [
-            [
-                'label' => 'Dashboard',
-                'icon' => 'o-home',
-                'link' => route('dashboard'),
-            ],
-            [
-                'label' => 'Sage Sync Status',
-            ],
+            ['label' => 'Dashboard', 'icon' => 'o-home', 'link' => route('dashboard')],
+            ['label' => 'Sage Sync'],
         ];
     }
 
-    public function getCustomersProperty()
+    public function updatedSearch()
     {
-        $query = Customerprofession::with(['customer', 'profession'])
-            ->where('status', 'APPROVED')
-            ->whereNotNull('sage_sync_status');
-
-        if ($this->filterStatus !== 'all') {
-            $query->where('sage_sync_status', strtoupper($this->filterStatus));
-        }
-
-        if ($this->search) {
-            $query->whereHas('customer', function ($q) {
-                $q->where('name', 'like', "%{$this->search}%")
-                  ->orWhere('surname', 'like', "%{$this->search}%")
-                  ->orWhere('email', 'like', "%{$this->search}%");
-            });
-        }
-
-        return $query->orderBy('sage_synced_at', 'desc')
-                     ->paginate(20);
-    }
-
-    public function getInvoicesProperty()
-    {
-        $query = Invoice::with(['customer'])
-            ->where('status', 'PAID')
-            ->whereNotNull('sage_sync_status');
-
-        if ($this->filterStatus !== 'all') {
-            $query->where('sage_sync_status', strtoupper($this->filterStatus));
-        }
-
-        if ($this->search) {
-            $query->where(function ($q) {
-                $q->where('invoice_number', 'like', "%{$this->search}%")
-                  ->orWhere('sage_invoice_number', 'like', "%{$this->search}%")
-                  ->orWhereHas('customer', function ($cq) {
-                      $cq->where('name', 'like', "%{$this->search}%")
-                         ->orWhere('surname', 'like', "%{$this->search}%");
-                  });
-            });
-        }
-
-        return $query->orderBy('sage_synced_at', 'desc')
-                     ->paginate(20);
-    }
-
-    public function getStatsProperty()
-    {
-        return [
-            'customers' => [
-                'pending' => Customerprofession::where('status', 'APPROVED')
-                    ->whereIn('sage_sync_status', [null, 'PENDING'])
-                    ->count(),
-                'synced' => Customerprofession::where('sage_sync_status', 'SYNCED')->count(),
-                'failed' => Customerprofession::where('sage_sync_status', 'FAILED')->count(),
-            ],
-            'invoices' => [
-                'pending' => Invoice::where('status', 'PAID')
-                    ->whereIn('sage_sync_status', [null, 'PENDING'])
-                    ->count(),
-                'synced' => Invoice::where('sage_sync_status', 'SYNCED')->count(),
-                'failed' => Invoice::where('sage_sync_status', 'FAILED')->count(),
-            ],
-            'statements' => [
-                'total_balance' => DB::table('customer_sage_statements')->sum('current_balance'),
-                'customers_with_balance' => DB::table('customer_sage_statements')
-                    ->where('current_balance', '>', 0)
-                    ->count(),
-            ],
-        ];
+        $this->resetPage();
     }
 
     public function setTab($tab)
     {
-        $this->activeTab = $tab;
+        $this->activeTab = $tab === 'invoices' ? 'invoices' : 'customers';
         $this->resetPage();
     }
 
@@ -121,148 +55,179 @@ class SageSyncStatus extends Component
         $this->resetPage();
     }
 
-    public function retrySyncCustomer($professionId)
+    /** Why a practitioner cannot go to Sage yet, or null when ready. */
+    public function customerProblem(Customerprofession $profession): ?string
+    {
+        if (trim((string) $profession->registrationnumber) === '') {
+            return 'No registration number yet';
+        }
+        if ($profession->status !== 'APPROVED') {
+            return 'Profession not approved yet';
+        }
+        if (! $profession->registration()->where('status', 'APPROVED')->exists()) {
+            return 'Registration not approved yet';
+        }
+        if (! $profession->applications()->where('status', 'APPROVED')->exists()) {
+            return 'Practising application not approved yet';
+        }
+
+        return null;
+    }
+
+    /** Why a paid invoice cannot go to Sage yet, or null when ready. */
+    public function invoiceProblem(Invoice $invoice): ?string
+    {
+        if ($invoice->status !== 'PAID') {
+            return 'Invoice is not paid yet';
+        }
+        $inSage = Customerprofession::where('customer_id', $invoice->customer_id)
+            ->where('sage_sync_status', 'SYNCED')->whereNotNull('sage_customer_code')->exists();
+
+        return $inSage ? null : 'Send the customer to Sage first';
+    }
+
+    public function sendCustomer($professionId)
     {
         $profession = Customerprofession::find($professionId);
-        
-        if ($profession) {
-            $profession->update([
-                'sage_sync_status' => 'PENDING',
-                'sage_sync_error' => null,
-            ]);
-            
-            $this->success('Customer marked for retry. Connector will pick it up on next poll.');
+        if (! $profession) {
+            return;
         }
+        if ($problem = $this->customerProblem($profession)) {
+            $this->error($problem.'.');
+
+            return;
+        }
+
+        $profession->update(['sage_sync_status' => 'PENDING', 'sage_sync_error' => null]);
+        $this->queued(trim((string) $profession->registrationnumber));
     }
 
-    public function retrySyncInvoice($invoiceId)
+    public function sendInvoice($invoiceId)
     {
         $invoice = Invoice::find($invoiceId);
-        
-        if ($invoice) {
-            $invoice->update([
-                'sage_sync_status' => 'PENDING',
-                'sage_sync_error' => null,
-            ]);
-            
-            $this->success('Invoice marked for retry. Connector will pick it up on next poll.');
+        if (! $invoice) {
+            return;
         }
-    }
+        if ($invoice->sage_sync_status === 'SYNCED') {
+            $this->error('This invoice is already in Sage.');
 
-    /**
-     * Push selected customers to Sage (mark as PENDING for connector to pick up)
-     */
-    public function pushSelectedCustomers()
-    {
-        if (empty($this->selectedCustomers)) {
-            $this->error('No customers selected');
+            return;
+        }
+        if ($problem = $this->invoiceProblem($invoice)) {
+            $this->error($problem.'.');
+
             return;
         }
 
-        $count = Customerprofession::whereIn('id', $this->selectedCustomers)
-            ->update([
-                'sage_sync_status' => 'PENDING',
-                'sage_sync_error' => null,
-            ]);
-
-        $this->selectedCustomers = [];
-        $this->selectAll = false;
-        
-        $this->success("$count customer(s) queued for sync. Connector will process on next poll.");
+        $invoice->update(['sage_sync_status' => 'PENDING', 'sage_sync_error' => null]);
+        $codes = Customerprofession::where('customer_id', $invoice->customer_id)
+            ->where('sage_sync_status', 'SYNCED')->pluck('sage_customer_code')->all();
+        $this->queued(...$codes);
     }
 
-    /**
-     * Push ALL approved customers with approved applications
-     */
-    public function pushAllCustomers()
+    private function queued(string ...$codes): void
     {
-        $count = Customerprofession::where('status', 'APPROVED')
-            ->whereHas('applications', function ($query) {
-                $query->where('status', 'APPROVED');
-            })
-            ->whereHas('registration', function ($query) {
-                $query->where('status', 'APPROVED');
-            })
-            ->whereIn('sage_sync_status', [null, 'FAILED'])
-            ->update([
-                'sage_sync_status' => 'PENDING',
-                'sage_sync_error' => null,
-            ]);
+        $test = $this->connection()['codes'];
+        if ($test && ! array_intersect($codes, $test)) {
+            $this->warning('Queued, but the connector is in test mode and only sends: '.implode(', ', $test).'.');
 
-        $this->success("$count approved customer(s) queued for sync. Connector will process on next poll.");
-    }
-
-    /**
-     * Push selected invoices to Sage (mark as PENDING)
-     */
-    public function pushSelectedInvoices()
-    {
-        if (empty($this->selectedInvoices)) {
-            $this->error('No invoices selected');
             return;
         }
 
-        $count = Invoice::whereIn('id', $this->selectedInvoices)
-            ->where('status', 'PAID')
-            ->update([
-                'sage_sync_status' => 'PENDING',
-                'sage_sync_error' => null,
-            ]);
-
-        $this->selectedInvoices = [];
-        $this->selectAll = false;
-        
-        $this->success("$count invoice(s) queued for sync. Connector will process on next poll.");
+        $this->success('Queued. It should reach Sage within about a minute.');
     }
 
-    /**
-     * Push ALL paid invoices (only for customers already synced to Sage)
-     */
-    public function pushAllInvoices()
-    {
-        $count = Invoice::where('status', 'PAID')
-            ->whereHas('customer.customerprofessions', function ($query) {
-                $query->where('sage_sync_status', 'SYNCED');
-            })
-            ->whereIn('sage_sync_status', [null, 'FAILED'])
-            ->update([
-                'sage_sync_status' => 'PENDING',
-                'sage_sync_error' => null,
-            ]);
-
-        $this->success("$count paid invoice(s) queued for sync. Connector will process on next poll.");
-    }
-
-    /**
-     * Retry all failed syncs
-     */
     public function retryAllFailed()
     {
-        if ($this->activeTab === 'customers') {
-            $count = Customerprofession::where('sage_sync_status', 'FAILED')
-                ->update([
-                    'sage_sync_status' => 'PENDING',
-                    'sage_sync_error' => null,
-                ]);
-            
-            $this->success("$count failed customer(s) queued for retry.");
-        } else {
-            $count = Invoice::where('sage_sync_status', 'FAILED')
-                ->update([
-                    'sage_sync_status' => 'PENDING',
-                    'sage_sync_error' => null,
-                ]);
-            
-            $this->success("$count failed invoice(s) queued for retry.");
-        }
+        $query = $this->activeTab === 'customers'
+            ? Customerprofession::where('sage_sync_status', 'FAILED')
+            : Invoice::where('status', 'PAID')->where('sage_sync_status', 'FAILED');
+
+        $count = $query->update(['sage_sync_status' => 'PENDING', 'sage_sync_error' => null]);
+
+        $this->success($count.' queued to be sent again.');
+    }
+
+    /** Whether the connector has called recently, and whether it is limited to test customers. */
+    private function connection(): array
+    {
+        $seen = Cache::get(VerifySageConnectorApiKey::HEARTBEAT);
+        $at = isset($seen['at']) ? Carbon::parse($seen['at']) : null;
+        $codes = array_values(array_filter(array_map('trim', explode(',', (string) ($seen['codes'] ?? '')))));
+
+        return [
+            'at' => $at,
+            'online' => $at !== null && $at->gt(now()->subMinutes(3)),
+            'codes' => $codes,
+        ];
+    }
+
+    private function applyFilter($query)
+    {
+        return match ($this->filterStatus) {
+            'notsent' => $query->whereNull('sage_sync_status'),
+            'queued' => $query->where('sage_sync_status', 'PENDING'),
+            'synced' => $query->where('sage_sync_status', 'SYNCED'),
+            'failed' => $query->where('sage_sync_status', 'FAILED'),
+            default => $query,
+        };
+    }
+
+    private function customers()
+    {
+        $search = trim($this->search);
+
+        $query = Customerprofession::with(['customer', 'profession'])
+            ->whereHas('customer')
+            // Searching finds anyone, so staff can see why somebody has not gone through
+            ->when($search === '', fn ($q) => $q->where('status', 'APPROVED')->whereNotNull('registrationnumber')->where('registrationnumber', '!=', ''))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($w) use ($search) {
+                    $w->where('registrationnumber', 'like', "%{$search}%")
+                        ->orWhere('sage_customer_code', 'like', "%{$search}%")
+                        ->orWhereHas('customer', fn ($c) => $c->where('regnumber', 'like', "%{$search}%")
+                            ->orWhereRaw("CONCAT_WS(' ', name, surname) like ?", ["%{$search}%"]));
+                });
+            });
+
+        // Most recently queued, sent or changed first
+        return $this->applyFilter($query)->orderByDesc('updated_at')->orderByDesc('id')->paginate(15);
+    }
+
+    private function invoices()
+    {
+        $search = trim($this->search);
+
+        $query = Invoice::with(['customer', 'currency'])
+            ->where('status', 'PAID')
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($w) use ($search) {
+                    $w->where('invoice_number', 'like', "%{$search}%")
+                        ->orWhere('sage_invoice_number', 'like', "%{$search}%")
+                        ->orWhereHas('customer', fn ($c) => $c->where('regnumber', 'like', "%{$search}%")
+                            ->orWhereRaw("CONCAT_WS(' ', name, surname) like ?", ["%{$search}%"])
+                            ->orWhereHas('customerprofessions', fn ($p) => $p->where('registrationnumber', 'like', "%{$search}%")));
+                });
+            });
+
+        return $this->applyFilter($query)->orderByDesc('updated_at')->orderByDesc('id')->paginate(15);
     }
 
     public function render()
     {
+        $count = fn ($query) => [
+            'synced' => (clone $query)->where('sage_sync_status', 'SYNCED')->count(),
+            'queued' => (clone $query)->where('sage_sync_status', 'PENDING')->count(),
+            'failed' => (clone $query)->where('sage_sync_status', 'FAILED')->count(),
+        ];
+
         return view('livewire.admin.sage-sync-status', [
-            'stats' => $this->stats,
-            'customers' => $this->activeTab === 'customers' ? $this->customers : collect(),
-            'invoices' => $this->activeTab === 'invoices' ? $this->invoices : collect(),
+            'connection' => $this->connection(),
+            'stats' => [
+                'customers' => $count(Customerprofession::query()),
+                'invoices' => $count(Invoice::where('status', 'PAID')),
+            ],
+            'rows' => $this->activeTab === 'customers' ? $this->customers() : $this->invoices(),
         ]);
     }
 }
