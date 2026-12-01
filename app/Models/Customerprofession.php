@@ -34,6 +34,15 @@ class Customerprofession extends Model
             ->when($codes, fn ($q) => $q->whereIn('sage_customer_code', $codes));
     }
 
+    /** Approved (registration or profession) and still without a registration number. */
+    public function scopeAwaitingNumber($query)
+    {
+        return $query->where(fn ($q) => $q->whereNull('registrationnumber')->orWhere('registrationnumber', ''))
+            ->where('status', '!=', 'REJECTED')
+            ->where(fn ($q) => $q->where('status', 'APPROVED')->orWhereHas('registration', fn ($r) => $r->where('status', 'APPROVED')))
+            ->whereHas('customer');
+    }
+
     public function customer()
     {
         return $this->belongsTo(Customer::class);

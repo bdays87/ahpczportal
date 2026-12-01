@@ -2,8 +2,13 @@
   <x-breadcrumbs :items="$breadcrumbs"    class="bg-base-300 p-3 rounded-box mt-2" />
   <x-card title="{{ $customerprofession->customer->name }} {{ $customerprofession->customer->surname }}" subtitle="{{ $customerprofession->profession->name }} || {{ $customerprofession->registertype->name }} || {{ $customerprofession->customertype->name }} || Reg no: {{ $customerprofession->registrationnumber ?: 'Not generated yet' }}" separator class="mt-5 border-2 border-gray-200">
     <x-slot:menu>
+      @if(\App\Livewire\Admin\Customerprofessionshow::maygenerate() && \App\Models\Customerprofession::whereKey($customerprofession_id)->awaitingNumber()->exists())
+      <x-button label="Generate reg number" icon="o-hashtag" class="btn-sm btn-primary" wire:click="opengenerate({{ $customerprofession_id }})" spinner />
+      @endif
       @can('customers.modify')
+      @if($customerprofession->registrationnumber)
       <x-button label="Edit reg number" icon="o-pencil" class="btn-sm btn-outline" wire:click="openregnumbermodal" spinner />
+      @endif
       @endcan
     </x-slot:menu>
   <x-steps wire:model="step" class="border-y border-base-content/10 my-5 py-5" stepper-classes="w-full p-5 bg-base-200">
@@ -352,4 +357,5 @@
         @endif
     </x-slot:actions>
 </x-modal>
+  @include('livewire.admin.partials.generateregnumber')
 </div>

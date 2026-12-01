@@ -157,6 +157,7 @@ Route::group([
     Volt::route('/registrationapprovals', Registrationapprovals::class)->name('registrationapprovals.index');
     Volt::route('/registrationapprovals/{uuid}', Viewregistration::class)->name('registrationapprovals.show');
     Volt::route('/applicationapprovals', Applicationapprovals::class)->name('applicationapprovals.index');
+    Route::get('/registrationnumbers', \App\Livewire\Admin\Pendingregnumbers::class)->name('registrationnumbers.index');
     Volt::route('/applicationapprovals/{uuid}', Viewapplication::class)->name('applicationapprovals.show');
     Volt::route('/assessments/{uuid}', Viewassessement::class)->name('assessment.show');
     Volt::route('/customers/{uuid}/profession', Documentupload::class)->name('customer.profession.show');

@@ -91,7 +91,11 @@ class Viewapplication extends Component
             'status' => $this->status,
         ]);
         if($response['status'] == "success"){
-            $this->success($response['message']);
+            $this->decisionmodal = false;
+            // Decided: back to the list, where it no longer appears
+            $this->success($this->status === 'APPROVED' ? 'Application approved' : 'Application decision saved', redirectTo: route('applicationapprovals.index'));
+
+            return;
         }else{
             $this->error($response['message']);
         }

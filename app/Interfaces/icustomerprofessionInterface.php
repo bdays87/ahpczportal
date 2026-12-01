@@ -26,6 +26,8 @@ public function getqualification($id);
 public function removequalification($id);
 public function updatequalification($id,$data);
 
+public function generateregnumber($customerprofession_id, bool $withprefix = false, ?string $number = null);
+
 public function addcomment($data);
 public function updateregnumber($customerprofession_id, $regnumber);
 public function getcomment($id);

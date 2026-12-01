@@ -6,7 +6,7 @@
             <x-input type="text" placeholder="Search" wire:model.live="search" />
             <x-input type="date" placeholder="From Date" wire:model.live="fromdate" />
             <x-input type="date" placeholder="To Date" wire:model.live="todate" />
-            <x-button class="btn-sm btn-primary btn-outline" label="Search" wire:click="search" />
+            <x-button class="btn-sm btn-primary btn-outline" label="Search" wire:click="$refresh" />
         </x-slot:menu>
       
         <table class="table table-zebra">
@@ -26,7 +26,7 @@
                 <tr>
                     <td>{{ $customerprofession->customer->name }} {{ $customerprofession->customer->surname }}</td>
                     <td>{{ $customerprofession->profession->name }}</td>
-                    <td>{{ $customerprofession->registertype->name }}</td>
+                    <td>{{ $customerprofession->registertype?->name ?? 'N/A' }}</td>
                     <td>{{ $customerprofession->customertype->name }}</td>
                     <td>
                         <x-badge value="{{ $customerprofession->status }}" class="{{ $customerprofession->status=='PENDING' ? 'badge-warning' : 'badge-success' }}" />

@@ -1,6 +1,27 @@
 <div class="min-h-screen bg-gray-50">
     <x-breadcrumbs :items="$breadcrumbs" class="bg-base-300 p-3 rounded-box mt-2" />
 
+    @if(\App\Livewire\Admin\Pendingregnumbers::maylist())
+        @php($waitingnumbers = \App\Models\Customerprofession::awaitingNumber()->count())
+        <a href="{{ route('registrationnumbers.index') }}" wire:navigate class="block mt-5">
+            <x-card class="border-2 {{ $waitingnumbers ? 'border-warning' : 'border-gray-200' }} hover:bg-base-200">
+                <div class="flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <x-icon name="o-hashtag" class="w-10 h-10 text-primary" />
+                        <div>
+                            <div class="font-bold">Waiting for a registration number</div>
+                            <div class="text-sm text-gray-500">Approved practitioners. Open the list to generate their numbers.</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="text-3xl font-bold {{ $waitingnumbers ? 'text-warning' : 'text-success' }}">{{ $waitingnumbers }}</div>
+                        <x-icon name="o-arrow-right" class="w-6 h-6" />
+                    </div>
+                </div>
+            </x-card>
+        </a>
+    @endif
+
     {{-- Applications Statistics --}}
     <x-card title="Applications ({{ date('Y') }})" subtitle="Current year applications overview" separator class="mt-5 border-2 border-gray-200">
         <div class="grid grid-cols-1 md:grid-cols-5 gap-4">

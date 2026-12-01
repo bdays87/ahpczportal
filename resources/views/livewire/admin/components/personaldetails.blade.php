@@ -20,6 +20,7 @@
                             // A profession whose number has not been generated yet is still listed, and says so
                             $professionnumbers = $customer->customerprofessions()->with('profession')->where('status', '!=', 'REJECTED')->orderBy('id')->get()
                                 ->unique(fn ($p) => filled($p->registrationnumber) ? $p->registrationnumber : 'none-'.$p->id);
+                            $awaiting = $customer->customerprofessions()->awaitingNumber()->pluck('id');
                         @endphp
                         <tr>
                             <td>Registration Number</td>
@@ -30,10 +31,15 @@
                                             <span class="font-semibold">{{ $p->registrationnumber }}</span>
                                         @else
                                             <span class="text-gray-400">Not generated yet</span>
+                                            @if($awaiting->contains($p->id) && \App\Livewire\Admin\Components\Personaldetails::maygenerate())
+                                                <x-button label="Generate reg number" icon="o-hashtag" class="btn-xs btn-primary ml-2" wire:click="opengenerate({{ $p->id }})" />
+                                            @endif
                                         @endif
                                         <span class="text-xs text-gray-400">{{ $p->profession->name ?? '' }}{{ $p->status !== 'APPROVED' ? ' - '.$p->status : '' }}</span>
                                         @can('customers.modify')
-                                            <x-button icon="o-pencil" class="btn-xs btn-outline ml-2" tooltip="Correct registration number" wire:click="openregnumber({{ $p->id }})" />
+                                            @if(filled($p->registrationnumber))
+                                                <x-button icon="o-pencil" class="btn-xs btn-outline ml-2" tooltip="Correct registration number" wire:click="openregnumber({{ $p->id }})" />
+                                            @endif
                                         @endcan
                                     </div>
                                 @empty
@@ -144,6 +150,7 @@
            <x-button label="Save" class="btn-primary" wire:click="savename" spinner="savename" />
        </x-slot:actions>
    </x-modal>
+   @include('livewire.admin.partials.generateregnumber')
    <livewire:admin.components.customerprofessions :customer="$customer" />
    <livewire:components.otherapplications :customer="$customer" />
 </div>

@@ -603,6 +603,47 @@ public function uploadDocument(array $data)
         }
     }
 
+    /**
+     * Give an approved profession its registration number, when staff ask for it. The number typed is used;
+     * left empty it is the customer number, with the profession prefix in front if chosen.
+     */
+    public function generateregnumber($customerprofession_id, bool $withprefix = false, ?string $number = null)
+    {
+        $profession = $this->customerprofession->with('customer', 'profession')->awaitingNumber()->find($customerprofession_id);
+        if (! $profession || ! $profession->customer) {
+            return ['status' => 'error', 'message' => 'This profession already has a number, or is not approved yet'];
+        }
+
+        $number = trim((string) $number);
+        if ($number === '') {
+            $prefix = $withprefix ? trim((string) $profession->profession?->prefix) : '';
+            if ($withprefix && $prefix === '') {
+                return ['status' => 'error', 'message' => 'This profession has no prefix. Untick the box, or set the prefix under Professions.'];
+            }
+            $base = trim((string) $profession->customer->regnumber);
+            if ($base === '') {
+                // Next free number, saved as the customer number too
+                do {
+                    $next = $this->generalutils->generateregistrationnumber();
+                    if ($next['status'] !== 'success') {
+                        return $next;
+                    }
+                    $base = (string) $next['data'];
+                } while (\App\Models\Customer::where('regnumber', $base)->exists()
+                    || \App\Models\Customerprofession::where('registrationnumber', $prefix.$base)->exists());
+                $profession->customer->update(['regnumber' => $base]);
+            }
+            $number = $prefix.$base;
+        }
+
+        $response = $this->updateregnumber($profession->id, $number);
+        if ($response['status'] !== 'success') {
+            return $response;
+        }
+
+        return ['status' => 'success', 'message' => "Registration number {$number} generated"];
+    }
+
     public function addcomment($data)
     {
         try {
@@ -646,14 +687,21 @@ public function uploadDocument(array $data)
                     }
 
                 } elseif ($data['commenttype'] == 'Application') {
-                    $customerprofessionapplication = $this->customerprofessionapplication->where('customerprofession_id', $customerprofession->id)->first();
+                    // The application waiting for this decision, not an older one. One is made if none exists,
+                    // otherwise approving would change nothing and the person would stay listed.
+                    $applications = fn () => $this->customerprofessionapplication->newQuery()->where('customerprofession_id', $customerprofession->id)->orderByDesc('id');
+                    $customerprofessionapplication = $applications()->whereIn('status', ['AWAITING', 'PENDING'])->first()
+                        ?? $applications()->first()
+                        ?? $this->customerprofessionapplication->create(['customerprofession_id' => $customerprofession->id, 'uuid' => Str::uuid()->toString(),
+                            'customer_id' => $customerprofession->customer_id, 'registertype_id' => $customerprofession->registertype_id,
+                            'applicationtype_id' => 1, 'year' => date('Y'), 'status' => 'AWAITING']);
                     if ($customerprofessionapplication) {
                         // Keep the customer's existing registration number when they have one
                         $certificatenumber = $customerprofession->customer->regnumber ?: $this->generalutils->generatecertificatenumber($customerprofessionapplication->year, $customerprofession->profession->prefix, $customerprofessionapplication->id);
                         $customerprofessionapplication->update(['status' => 'APPROVED', 'approvedby' => Auth::user()->id, 'certificate_number' => $certificatenumber, 'registration_date' => date('Y-m-d'), 'certificate_expiry_date' => date('Y').'-12-31']);
                         $customerprofession->update(['status' => 'APPROVED']);
-                        $user = $customerprofession->customer->customeruser->user;
-                        $user->notify(new ApplicationApprovalNotification($customerprofession->customer, $customerprofession->profession, $data['status'], $data['comment']));
+                        $user = $customerprofession->customer->customeruser?->user;
+                        $user?->notify(new ApplicationApprovalNotification($customerprofession->customer, $customerprofession->profession, $data['status'], $data['comment']));
                     }
 
                 }
