@@ -67,6 +67,29 @@ class SageConnectorController extends Controller
         return $codes ?: null;
     }
 
+    /** Sage keeps an address as up to five lines of 40 characters; a longer line is refused. */
+    private function sageAddress(?string $address): ?string
+    {
+        $lines = [];
+        foreach (preg_split('/\R+/u', trim((string) $address)) as $part) {
+            $line = '';
+            foreach (preg_split('/\s+/u', trim($part), -1, PREG_SPLIT_NO_EMPTY) as $word) {
+                foreach (mb_str_split($word, 40) as $piece) {
+                    if ($line !== '' && mb_strlen($line.' '.$piece) > 40) {
+                        $lines[] = $line;
+                        $line = '';
+                    }
+                    $line = ltrim($line.' '.$piece);
+                }
+            }
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+        }
+
+        return $lines ? implode("\n", array_slice($lines, 0, 5)) : null;
+    }
+
     /**
      * GET /api/connector/customers/pending
      *
@@ -108,11 +131,11 @@ class SageConnectorController extends Controller
                     return [
                         'externalId' => trim($profession->registrationnumber),
                         'name' => $fullName,
-                        'contact' => $fullName,
+                        'contact' => mb_substr($fullName, 0, 30),
                         'email' => $customer->email,
-                        'phone' => $customer->phone,
+                        'phone' => $customer->phone ? mb_substr(trim($customer->phone), 0, 25) : null,
                         'vatNumber' => $customer->vat_number ?? null,
-                        'physicalAddress' => $customer->address,
+                        'physicalAddress' => $this->sageAddress($customer->address),
                         'createdUtc' => ($profession->updated_at ?? $customer->created_at)->toIso8601String(),
                     ];
                 })
