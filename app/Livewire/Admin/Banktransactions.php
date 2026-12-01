@@ -196,7 +196,7 @@ class Banktransactions extends Component
             "bank_id"=>"required",
             "source_reference"=>"required",
             "description"=>"required",
-            "transaction_date"=>"required",
+            "transaction_date"=>"required|date",
             "amount"=>"required"
         ]);
         
@@ -262,8 +262,9 @@ class Banktransactions extends Component
         $this->bank_id = $banktransaction->bank_id;
         $this->source_reference = $banktransaction->source_reference;
         $this->description = $banktransaction->description;
-        $this->transaction_date = $banktransaction->transaction_date;
-        $this->amount = $banktransaction->amount;
+        $this->transaction_date = $banktransaction->transaction_date?->format('Y-m-d');
+        // The stored text is shown when it is not a number, so it can be corrected
+        $this->amount = $banktransaction->amount ?? $banktransaction->getRawOriginal('amount');
         $this->modal = true;
     }
 

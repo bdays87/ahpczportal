@@ -51,7 +51,9 @@ class _banktranactionRepository implements ibanktransactionInterface
             return ['status'=>'error','message'=>'Bank account not found'];
         }
         $data['currency_id'] = $bankaccount->currency_id;
-        $data['amount'] = str_replace(',', '', $data['amount']);
+        if (($data['amount'] = Banktransaction::cleanAmount($data['amount'])) === null) {
+            return ['status'=>'error','message'=>'Enter the amount as a number, for example 1250.50'];
+        }
         $this->modal->create($data);
         return ['status'=>'success','message'=>'Transaction created successfully'];
     }catch(\Exception $e){
@@ -69,7 +71,9 @@ class _banktranactionRepository implements ibanktransactionInterface
                 return ['status'=>'error','message'=>'Bank account not found'];
             }
             $data['currency_id'] = $bankaccount->currency_id;
-            $data['amount'] = str_replace(',', '', $data['amount']);
+            if (($data['amount'] = Banktransaction::cleanAmount($data['amount'])) === null) {
+                return ['status'=>'error','message'=>'Enter the amount as a number, for example 1250.50'];
+            }
             $this->modal->where('id',$id)->update($data);
             return ['status'=>'success','message'=>'Transaction updated successfully'];
         }catch(\Exception $e){
