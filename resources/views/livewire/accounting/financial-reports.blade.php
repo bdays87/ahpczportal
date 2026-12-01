@@ -17,12 +17,12 @@
         </div>
 
         {{-- Filters --}}
-        <div class="grid grid-cols-4 gap-3 mb-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
             <x-input label="Start Date" wire:model.live="startDate" type="date" />
             <x-input label="End Date" wire:model.live="endDate" type="date" />
             <x-select label="Cost Center" wire:model.live="costCenterId" :options="$costCenters" 
                 option-label="name" option-value="id" placeholder="All" />
-            <div class="flex items-end">
+            <div class="flex flex-wrap items-end gap-2">
                 <x-button label="Generate Report" icon="o-document-chart-bar" class="btn-primary" 
                     wire:click="generateReport" spinner />
                 <x-button label="Export PDF" icon="o-arrow-down-tray" class="btn-outline ml-2" 

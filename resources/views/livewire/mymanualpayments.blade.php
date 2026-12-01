@@ -1,4 +1,9 @@
 <div>
     <x-breadcrumbs :items="$breadcrumbs"    class="bg-base-300 p-3 rounded-box mt-2" />
-    <livewire:admin.components.manualpayments :customer="auth()->user()->customer->customer" />
+    @if(auth()->user()->customer?->customer)
+        <livewire:admin.components.manualpayments :customer="auth()->user()->customer->customer" />
+    @else
+        <x-alert class="alert-info mt-4" icon="o-information-circle"
+            title="This page shows a practitioner's own records. Your account is not linked to a practitioner." />
+    @endif
 </div>

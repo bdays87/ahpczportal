@@ -19,7 +19,7 @@
 
 /** daisyUI */
 @plugin "daisyui" {
-    themes: lofi --default, light --preferslight;
+    themes: lofi --default, dark;
 }
 
 /* maryUI */
@@ -44,4 +44,35 @@
 /* Fix sidebar appearing at the bottom */
 body > main {
     min-height: 100vh;
+}
+
+/*
+ * Dark mode. Many older screens use fixed light colours; these rules turn them into theme colours so
+ * every page stays readable without editing each one.
+ */
+[data-theme="dark"] body :is(.bg-white, .bg-gray-50, .bg-slate-50) { background-color: var(--color-base-100) !important; }
+[data-theme="dark"] body :is(.bg-gray-100, .bg-gray-200) { background-color: var(--color-base-300) !important; }
+[data-theme="dark"] body.bg-white { background-color: var(--color-base-100) !important; }
+[data-theme="dark"] body :is(.text-black, .text-gray-900, .text-gray-800, .text-gray-700) { color: var(--color-base-content) !important; }
+[data-theme="dark"] body :is(.text-gray-600, .text-gray-500) { color: color-mix(in oklab, var(--color-base-content) 70%, transparent) !important; }
+[data-theme="dark"] body :is(.border-gray-100, .border-gray-200, .border-gray-300) { border-color: var(--color-base-300) !important; }
+[data-theme="dark"] body :is(.bg-red-50, .bg-red-100) { background-color: color-mix(in oklab, var(--color-error) 18%, var(--color-base-100)) !important; }
+[data-theme="dark"] body :is(.bg-green-50, .bg-green-100) { background-color: color-mix(in oklab, var(--color-success) 18%, var(--color-base-100)) !important; }
+[data-theme="dark"] body :is(.bg-yellow-50, .bg-amber-50, .bg-yellow-100) { background-color: color-mix(in oklab, var(--color-warning) 18%, var(--color-base-100)) !important; }
+[data-theme="dark"] body :is(.bg-blue-50, .bg-blue-100) { background-color: color-mix(in oklab, var(--color-info) 18%, var(--color-base-100)) !important; }
+[data-theme="dark"] body .bg-blue-300 { background-color: var(--color-base-300) !important; }
+
+/* Phones: wide tables scroll sideways inside their card, and card toolbars wrap instead of overflowing */
+@media (max-width: 767px) {
+    main .table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    main .card :is(.justify-between, .justify-end) { flex-wrap: wrap; }
+    main .card-body, main .card > div { min-width: 0; }
+    /* Rows of buttons and filters wrap onto more lines; text boxes in them keep a usable width */
+    main .flex:is(.gap-2, .gap-3, .gap-4, .gap-6, .space-x-2, .space-x-3, .space-x-4):not(.flex-col):not(.tabs) { flex-wrap: wrap; row-gap: .5rem; }
+    main .flex > :is(div, fieldset):has(input:not([type="checkbox"]):not([type="radio"]):not([type="file"])) { flex: 1 1 11rem; min-width: 0; }
+    main .tabs { flex-wrap: wrap; }
+    /* Tighter cells, so action buttons such as Upload stay on screen */
+    main .table :is(th, td) { padding-inline: .5rem; }
+    main .card .card { padding: .5rem; }
+    .modal-box { width: 100%; max-height: 92vh; }
 }
