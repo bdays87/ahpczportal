@@ -141,6 +141,44 @@ class SageSyncStatus extends Component
         $this->success($count.' queued to be sent again.');
     }
 
+    /** Approved practitioners that have not reached Sage and are not already queued. */
+    private function unsentCustomers()
+    {
+        // A number held by two different people would make one Sage account overwrite the other
+        $shared = Customerprofession::whereNotNull('registrationnumber')->where('registrationnumber', '!=', '')
+            ->groupBy('registrationnumber')->havingRaw('COUNT(DISTINCT customer_id) > 1')->pluck('registrationnumber');
+
+        return Customerprofession::where('status', 'APPROVED')
+            ->whereNotNull('registrationnumber')->where('registrationnumber', '!=', '')
+            ->whereNotIn('registrationnumber', $shared)
+            ->whereHas('customer')
+            ->where(fn ($q) => $q->whereHas('registration', fn ($r) => $r->where('status', 'APPROVED'))
+                ->orWhereHas('applications', fn ($a) => $a->where('status', 'APPROVED')))
+            ->where(fn ($q) => $q->whereNull('sage_sync_status')->orWhere('sage_sync_status', 'FAILED'));
+    }
+
+    public function sendAllCustomers()
+    {
+        abort_unless(auth()->user()?->can('datamanagement.access'), 403);
+
+        $connection = $this->connection();
+        if (! $connection['online']) {
+            $this->error('The connector is not connected, so nothing was queued.');
+
+            return;
+        }
+        if ($connection['codes']) {
+            $this->error('The connector is in test mode, so nothing was queued. Ask IT to switch test mode off first.');
+
+            return;
+        }
+
+        // The change date is left alone, so these wait behind anyone approved from now on
+        $count = $this->unsentCustomers()->toBase()->update(['sage_sync_status' => 'PENDING', 'sage_sync_error' => null]);
+
+        $this->success($count.' queued. About 50 are sent each minute.');
+    }
+
     /** Whether the connector has called recently, and whether it is limited to test customers. */
     private function connection(): array
     {
@@ -254,6 +292,7 @@ class SageSyncStatus extends Component
                 'invoices' => $count(Invoice::where('status', 'PAID')),
             ],
             'rows' => $this->activeTab === 'customers' ? $this->customers() : $this->invoices(),
+            'unsent' => $this->activeTab === 'customers' ? $this->unsentCustomers()->count() : 0,
         ]);
     }
 }

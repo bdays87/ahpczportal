@@ -119,11 +119,13 @@ class SageConnectorController extends Controller
                     ->orWhereHas('applications', fn ($a) => $a->where('status', 'APPROVED')))
                 ->where(fn ($q) => $this->pendingOrRetryable($q))
                 // Failures go last, so a batch that keeps failing cannot hold up the rest of the queue
-                ->orderByRaw(self::QUEUE_ORDER)
+                ->orderByRaw("CASE WHEN sage_sync_status = 'FAILED' THEN 1 ELSE 0 END")
+                ->orderByDesc('updated_at')
                 ->orderBy('id')
                 ->limit($limit)
                 ->get()
                 ->filter(fn ($profession) => $profession->customer)
+                ->unique(fn ($profession) => trim($profession->registrationnumber))
                 ->map(function ($profession) {
                     $customer = $profession->customer;
                     $fullName = trim($customer->name.' '.$customer->surname);
@@ -327,16 +329,20 @@ class SageConnectorController extends Controller
                     Log::warning('SageConnector: Receipt not found for ack', ['externalId' => $validated['externalId']]);
                 }
             } elseif ($validated['kind'] === 'customer') {
-                $profession = $this->findProfessionByCode($validated['externalId']);
+                $professions = Customerprofession::where('sage_customer_code', $validated['externalId'])
+                    ->orWhere('registrationnumber', $validated['externalId'])
+                    ->orWhereRaw('TRIM(registrationnumber) = ?', [$validated['externalId']])->get();
 
-                if ($profession) {
+                foreach ($professions as $profession) {
                     $profession->update([
                         'sage_sync_status' => $validated['success'] ? 'SYNCED' : 'FAILED',
                         'sage_customer_code' => $validated['sageReference'] ?? $validated['externalId'],
                         'sage_sync_error' => $validated['errorMessage'] ?? null,
                         'sage_synced_at' => Carbon::parse($validated['processedUtc']),
                     ]);
-                } else {
+                }
+
+                if ($professions->isEmpty()) {
                     Log::warning('SageConnector: Customer not found for ack', ['externalId' => $validated['externalId']]);
                 }
             } else {
