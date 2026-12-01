@@ -605,9 +605,10 @@ public function uploadDocument(array $data)
 
     /**
      * Give an approved profession its registration number, when staff ask for it. The number typed is used;
-     * left empty it is the customer number, with the profession prefix in front if chosen.
+     * left empty it is the customer number, with letters in front (prefix) or at the end (suffix) if chosen.
+     * The letters default to the profession prefix.
      */
-    public function generateregnumber($customerprofession_id, bool $withprefix = false, ?string $number = null, ?string $customprefix = null)
+    public function generateregnumber($customerprofession_id, string $position = 'none', ?string $number = null, ?string $letters = null)
     {
         $profession = $this->customerprofession->with('customer', 'profession')->awaitingNumber()->find($customerprofession_id);
         if (! $profession || ! $profession->customer) {
@@ -616,10 +617,12 @@ public function uploadDocument(array $data)
 
         $number = trim((string) $number);
         if ($number === '') {
-            $prefix = $withprefix ? ltrim((string) ($customprefix ?? $profession->profession?->prefix)) : '';
-            if ($withprefix && $prefix === '') {
-                return ['status' => 'error', 'message' => 'Type the prefix, or untick the box.'];
+            $letters = (string) ($letters ?? $profession->profession?->prefix);
+            if (in_array($position, ['prefix', 'suffix'], true) && trim($letters) === '') {
+                return ['status' => 'error', 'message' => "Type the {$position} letters, or choose the number only."];
             }
+            $prefix = $position === 'prefix' ? ltrim($letters) : '';
+            $suffix = $position === 'suffix' ? rtrim($letters) : '';
             $base = trim((string) $profession->customer->regnumber);
             if ($base === '') {
                 // Next free number, saved as the customer number too
@@ -630,10 +633,10 @@ public function uploadDocument(array $data)
                     }
                     $base = (string) $next['data'];
                 } while (\App\Models\Customer::where('regnumber', $base)->exists()
-                    || \App\Models\Customerprofession::where('registrationnumber', $prefix.$base)->exists());
+                    || \App\Models\Customerprofession::where('registrationnumber', $prefix.$base.$suffix)->exists());
                 $profession->customer->update(['regnumber' => $base]);
             }
-            $number = $prefix.$base;
+            $number = $prefix.$base.$suffix;
         }
 
         $response = $this->updateregnumber($profession->id, $number);
