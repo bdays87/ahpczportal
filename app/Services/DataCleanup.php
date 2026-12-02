@@ -31,6 +31,9 @@ class DataCleanup
 
     private array $columns = [];
 
+    /** Logins that must stay even when their customer goes. */
+    private array $keepUsers = [];
+
     /** Rows of one type to choose from. */
     public function query(string $type, ?string $from = null, ?string $to = null, ?string $search = null)
     {
@@ -83,8 +86,9 @@ class DataCleanup
      *
      * @return array{delete: array<string, int[]>, update: array<string, array<int, array>>, warnings: string[], insage: int}
      */
-    public function plan(string $type, array $ids, ?User $actor = null): array
+    public function plan(string $type, array $ids, ?User $actor = null, array $keepUsers = []): array
     {
+        $this->keepUsers = array_map('intval', $keepUsers);
         abort_unless(isset(self::TYPES[$type]), 404);
         $ids = array_slice(array_values(array_unique(array_map('intval', $ids))), 0, self::LIMIT);
 
@@ -161,6 +165,7 @@ class DataCleanup
             $users = DB::table('customerusers')->whereIn('customer_id', $new)->pluck('user_id')->unique();
             $shared = DB::table('customerusers')->whereIn('user_id', $users)->whereNotIn('customer_id', $delete['customers'])->pluck('user_id');
             $own = DB::table('users')->whereIn('id', $users->diff($shared))->where('accounttype_id', '!=', 1)
+                ->whereNotIn('id', $this->keepUsers)
                 ->when($actor, fn ($q) => $q->where('id', '!=', $actor->id))->pluck('id')->map(fn ($i) => (int) $i)->all();
             if ($own) {
                 $delete['users'] = array_values(array_unique(array_merge($delete['users'] ?? [], $own)));
@@ -213,10 +218,10 @@ class DataCleanup
     }
 
     /** Remove what the plan lists, keeping a copy. Returns the number of the kept batch. */
-    public function delete(string $type, array $ids, string $reason, User $actor): int
+    public function delete(string $type, array $ids, string $reason, User $actor, array $keepUsers = []): int
     {
-        return DB::transaction(function () use ($type, $ids, $reason, $actor) {
-            $plan = $this->plan($type, $ids, $actor);
+        return DB::transaction(function () use ($type, $ids, $reason, $actor, $keepUsers) {
+            $plan = $this->plan($type, $ids, $actor, $keepUsers);
             abort_if(empty($plan['delete']), 422, 'Nothing to remove.');
 
             $kept = ['deleted' => [], 'updated' => []];

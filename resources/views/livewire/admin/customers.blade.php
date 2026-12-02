@@ -109,7 +109,7 @@
                     wire:click="edit({{ $customer->id }})" spinner />
                 <x-button icon="o-trash" class="btn-sm btn-outline btn-error" tooltip="Delete customer and all linked records"
                     wire:click="delete({{ $customer->id }})"
-                    wire:confirm="This will permanently delete this customer's profile, their user account, and every application, registration, payment and document linked to them. This cannot be undone. Continue?" spinner />
+                    wire:confirm="This removes this customer's profile, their user account, and every application, registration, invoice, payment and document linked to them. Records already sent to Sage stay in Sage. A copy is kept under Data cleanup so it can be restored. Continue?" spinner />
                 @endcan
             </div>
             @endscope
