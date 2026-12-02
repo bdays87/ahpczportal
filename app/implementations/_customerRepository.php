@@ -238,87 +238,24 @@ class _customerRepository implements icustomerInterface
         }
     }
 
+    /**
+     * Removes the customer and everything linked to them: profile, professions, applications, documents,
+     * invoices, receipts, wallet payments and their login. A copy is kept so it can be restored under Data cleanup.
+     */
     public function delete($id)
     {
         try {
-            $customer = $this->customer->with('customeruser.user')->where('id', $id)->first();
-            if (! $customer) {
+            if (! $this->customer->where('id', $id)->exists()) {
                 return ['status' => 'error', 'message' => 'Customer not found'];
             }
 
-            // Delete profile photo from storage
-            if ($customer->profile) {
-                // Storage::disk('s3')->delete($customer->profile);
-                // Storage::disk('s3')->exists($customer->profile) && Storage::disk('s3')->delete($customer->profile);
+            $batch = app(\App\Services\DataCleanup::class)->delete('customers', [(int) $id], 'Deleted from the Customers screen', \Illuminate\Support\Facades\Auth::user());
 
-                Storage::disk('public')->delete($customer->profile);
-                Storage::disk('public')->exists($customer->profile) && Storage::disk('public')->delete($customer->profile);
-            }
-
-               // Disable FK checks, delete all related records, re-enable
-               \DB::statement('SET FOREIGN_KEY_CHECKS=0');
-
-                // Everything hanging off each profession (applications, registrations,
-                // documents, qualifications, CDP records, comments, placements ...)
-                \DB::table('customerprofessions')->where('customer_id', $id)->get()->each(function ($cp) {
-                \DB::table('customerapplications')->where('customerprofession_id', $cp->id)->get()->each(function ($ca) {
-                    \DB::table('customerapplicationdocuments')->where('customerapplication_id', $ca->id)->delete();
-                });
-                \DB::table('customerapplications')->where('customerprofession_id', $cp->id)->delete();
-                \DB::table('customerregistrations')->where('customerprofession_id', $cp->id)->delete();
-                \DB::table('customerprofessiondocuments')->where('customerprofession_id', $cp->id)->delete();
-                \DB::table('customerprofessionqualifications')->where('customerprofession_id', $cp->id)->delete();
-                \DB::table('customerprofessionqualificationassessments')->where('customerprofession_id', $cp->id)->delete();
-                \DB::table('customerprofessioncomments')->where('customerprofession_id', $cp->id)->delete();
-                \DB::table('customerprofessioninstitutions')->where('customerprofession_id', $cp->id)->delete();
-                \DB::table('studentplacements')->where('customerprofession_id', $cp->id)->delete();
-
-                \DB::table('mycdps')->where('customerprofession_id', $cp->id)->get()->each(function ($cdp) {
-                    \DB::table('mycdpattachments')->where('mycdp_id', $cdp->id)->delete();
-                });
-                \DB::table('mycdps')->where('customerprofession_id', $cp->id)->delete();
-            });
-
-            // Anything else attached to the "other applications" (accreditations, placements, etc.)
-            \DB::table('otherapplications')->where('customer_id', $id)->get()->each(function ($oa) {
-                \DB::table('otherapplicationdocuments')->where('otherapplication_id', $oa->id)->delete();
-            });
-
-            \DB::table('customerprofessions')->where('customer_id', $id)->delete();
-            \DB::table('customerregistrations')->where('customer_id', $id)->delete();
-            \DB::table('customeremployments')->where('customer_id', $id)->delete();
-            \DB::table('customercontacts')->where('customer_id', $id)->delete();
-            \DB::table('invoices')->where('customer_id', $id)->delete();
-            \DB::table('otherapplications')->where('customer_id', $id)->delete();
-            \DB::table('otherapplicationinstcustomers')->where('customer_id', $id)->delete();
-            \DB::table('suspenses')->where('customer_id', $id)->delete();
-            \DB::table('studentplacements')->where('customer_id', $id)->delete();
-            \DB::table('customer_quiz_attempts')->where('customer_id', $id)->delete();
-            \DB::table('activity_enrollments')->where('customer_id', $id)->delete();
-            \DB::table('emailbroadcastrecipients')->where('customer_id', $id)->delete();
-            \DB::table('smsbroadcastrecipients')->where('customer_id', $id)->delete();
-
-            // Delete linked user account
-            if ($customer->customeruser) {
-                $user = $customer->customeruser->user;
-                \DB::table('customerusers')->where('customer_id', $id)->delete();
-                if ($user) {
-                    \DB::table('users')->where('id', $user->id)->delete();
-                }
-            }
-
-            \DB::table('customers')->where('id', $id)->delete();
-
-            \DB::statement('SET FOREIGN_KEY_CHECKS=1');
-
-            return ['status' => 'success', 'message' => 'Customer and all related records deleted successfully'];
-
-        } catch (\Exception $e) {
-            \DB::statement('SET FOREIGN_KEY_CHECKS=1'); // always re-enable
+            return ['status' => 'success', 'message' => "Customer and everything linked to them removed. A copy is kept as removal #{$batch} under Data cleanup, where it can be restored."];
+        } catch (\Throwable $e) {
             return ['status' => 'error', 'message' => $e->getMessage()];
         }
     }
-
     public function updateprofile($id, $data)
     {
         try {

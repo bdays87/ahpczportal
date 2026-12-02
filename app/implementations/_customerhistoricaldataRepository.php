@@ -86,6 +86,19 @@ class _customerhistoricaldataRepository implements icustomerhistoricaldataInterf
                 $lastRegistrationNumber = $lastProfession->registrationnumber;
             }
 
+            // All or nothing: if anything fails below, nothing is left half-done, including any account removed to make room
+            \Illuminate\Support\Facades\DB::beginTransaction();
+
+            // An account that is not approved (for example a half-finished self-registration) is replaced by this
+            // record. One that is approved, or has payments, is never touched.
+            $removed = [];
+            $blocked = $this->clearConflicts($historicalData, $lastRegistrationNumber, $removed);
+            if ($blocked) {
+                \Illuminate\Support\Facades\DB::rollBack();
+
+                return ['status' => 'error', 'message' => $blocked];
+            }
+
             // A registration number is also the practitioner's sign-in and Sage customer code, so it must belong to one person only
             $existingowner = Customer::where('identificationnumber', $historicalData->identificationnumber)->first();
             foreach ($historicalData->professions as $historicalprofession) {
@@ -98,15 +111,16 @@ class _customerhistoricaldataRepository implements icustomerhistoricaldataInterf
                 $takenbycustomer = Customer::where('regnumber', $number)
                     ->when($existingowner, fn ($q) => $q->where('id', '!=', $existingowner->id))->exists();
                 if ($takenbyprofession || $takenbycustomer) {
+                    \Illuminate\Support\Facades\DB::rollBack();
+
                     return ['status' => 'error', 'message' => "Registration number {$number} already belongs to another practitioner. Correct the number on this submission first (Edit next to Registration Number)."];
                 }
                 if ($existingowner && \App\Models\Customerprofession::where('customer_id', $existingowner->id)->where('profession_id', $historicalprofession->profession_id)->where('status', '!=', 'REJECTED')->exists()) {
+                    \Illuminate\Support\Facades\DB::rollBack();
+
                     return ['status' => 'error', 'message' => 'This practitioner already has '.($historicalprofession->profession->name ?? 'this profession').' on record, so it cannot be added again.'];
                 }
             }
-
-            // All or nothing: if anything fails below, no customer or profession is left half-created
-            \Illuminate\Support\Facades\DB::beginTransaction();
 
             // Check if customer already exists
             $customer = Customer::where('identificationnumber', $historicalData->identificationnumber)->first();
@@ -252,7 +266,8 @@ class _customerhistoricaldataRepository implements icustomerhistoricaldataInterf
 
             \Illuminate\Support\Facades\DB::commit();
 
-            return ['status' => 'success', 'message' => 'Historical data approved and customer records created successfully'];
+            return ['status' => 'success', 'message' => 'Historical data approved and customer records created successfully'
+                .($removed ? '. Replaced unapproved account(s): '.implode(', ', $removed).'. They can be restored under Data cleanup.' : '')];
         } catch (\Exception $e) {
             if (\Illuminate\Support\Facades\DB::transactionLevel() > 0) {
                 \Illuminate\Support\Facades\DB::rollBack();
@@ -260,6 +275,62 @@ class _customerhistoricaldataRepository implements icustomerhistoricaldataInterf
 
             return ['status' => 'error', 'message' => 'Failed to approve: '.$e->getMessage()];
         }
+    }
+
+    /**
+     * Find accounts that clash with this submission (same ID number, registration number, email or login).
+     * Unapproved ones without payments are removed, with everything linked to them, but the login this
+     * submission belongs to is kept. Returns a reason when something has to be sorted out by hand.
+     */
+    private function clearConflicts(Customerhistoricaldata $historical, ?string $last, array &$removed): ?string
+    {
+        $numbers = $historical->professions->pluck('registrationnumber')->push($last)
+            ->map(fn ($n) => trim((string) $n))->filter()->unique()->values();
+        $compact = $numbers->map(fn ($n) => str_replace(' ', '', $n))->all();
+        $email = $historical->user?->email;
+
+        $ids = collect(Customer::where('identificationnumber', $historical->identificationnumber)->pluck('id'));
+        if ($numbers->isNotEmpty()) {
+            $ids = $ids->merge(Customer::whereIn('regnumber', $numbers->all())->pluck('id'))
+                ->merge(Customerprofession::whereRaw('REPLACE(registrationnumber, " ", "") IN ('.implode(',', array_fill(0, count($compact), '?')).')', $compact)->pluck('customer_id'));
+        }
+        $ids = $ids->merge(Customeruser::where('user_id', $historical->user_id)->pluck('customer_id'));
+        if ($email) {
+            $ids = $ids->merge(Customer::where('email', $email)->pluck('id'));
+        }
+
+        foreach ($ids->filter()->unique() as $id) {
+            $customer = Customer::find($id);
+            if (! $customer) {
+                continue;
+            }
+            $name = trim($customer->name.' '.$customer->surname).($customer->regnumber ? ' ('.$customer->regnumber.')' : '');
+
+            $approved = Customerprofession::where('customer_id', $id)->where('status', 'APPROVED')->exists()
+                || Customerregistration::where('customer_id', $id)->where('status', 'APPROVED')->exists()
+                || Customerapplication::where('customer_id', $id)->where('status', 'APPROVED')->exists();
+
+            if ($approved) {
+                if ($customer->identificationnumber === $historical->identificationnumber) {
+                    continue; // the same person, already approved: the new professions are added to that account
+                }
+
+                return "{$name} is already an approved customer and clashes with this submission (same number, email or login). Correct the details on this submission first.";
+            }
+
+            $paid = \Illuminate\Support\Facades\DB::table('invoices')->where('customer_id', $id)->where('status', 'PAID')->exists()
+                || \Illuminate\Support\Facades\DB::table('receipts')->where('customer_id', $id)->exists()
+                || \Illuminate\Support\Facades\DB::table('suspenses')->where('customer_id', $id)->exists();
+            if ($paid) {
+                return "{$name} has an account with payments on it, though it is not approved, so it was not removed. Look at that account under Customers first.";
+            }
+
+            $batch = app(\App\Services\DataCleanup::class)->delete('customers', [$id],
+                "Unapproved account replaced by approved historical data #{$historical->id}", Auth::user(), [$historical->user_id]);
+            $removed[] = trim($customer->name.' '.$customer->surname)." (removal #{$batch})";
+        }
+
+        return null;
     }
 
     /**
