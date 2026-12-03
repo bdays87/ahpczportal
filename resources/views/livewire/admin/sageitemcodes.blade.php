@@ -1,0 +1,64 @@
+@php use App\Services\SageItems; @endphp
+<div>
+    <x-breadcrumbs :items="$breadcrumbs" class="bg-base-300 p-3 rounded-box mt-2" />
+
+    <x-card title="Sage items" subtitle="The Sage item each fee is invoiced under. It must already exist in Sage as a service item. Change it here at any time; nothing needs editing on the Sage server." separator class="mt-5 border border-base-300">
+        <x-alert class="alert-info text-sm mb-4" icon="o-information-circle"
+            title="How a code is chosen: the most specific one wins. Renewal for a profession, then Renewal, then Everything else. Leave a row empty to fall back to the next one. IT can also set item codes in the connector settings file; a code set here wins unless IT has set PortalCodesFirst to false." />
+
+        @php
+            $row = function (string $title, string $kind, ?int $service = null) {
+                return ['title' => $title, 'kind' => $kind, 'service' => $service, 'key' => $kind.'|'.($service ?: '')];
+            };
+            $lines = collect($kinds)->map(fn ($name, $kind) => $row($name, $kind))->values()
+                ->merge($services->map(fn ($s) => $row('Service: '.$s->name, 'service', $s->id)));
+        @endphp
+
+        <div class="overflow-x-auto">
+            <table class="table table-sm">
+                <thead><tr><th>Fee</th><th>Sage item code</th><th>VAT code</th><th></th></tr></thead>
+                <tbody>
+                    @foreach($lines as $line)
+                        <tr wire:key="item-{{ $line['key'] }}">
+                            <td class="font-medium">{{ $line['title'] }}</td>
+                            <td><x-input wire:model="edit.{{ $line['key'] }}.code" placeholder="Not set" class="input-sm" /></td>
+                            <td><x-input wire:model="edit.{{ $line['key'] }}.tax" placeholder="Sage default" class="input-sm" /></td>
+                            <td class="text-right"><x-button label="Save" icon="o-check" class="btn-sm btn-primary" wire:click="save('{{ $line['kind'] }}', {{ $line['service'] ?? 'null' }})" spinner="save" /></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        <p class="text-xs opacity-60 mt-2">VAT code: leave empty to use the item's own VAT setting in Sage. The portal charges no VAT, so use Sage's exempt or zero-rated code if the item would add VAT.</p>
+    </x-card>
+
+    <x-card title="Different item for a profession" subtitle="For example, each profession's annual subscription has its own income account in Sage." separator class="mt-5 border border-base-300">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-2 items-end">
+            <x-select label="Fee" wire:model="overrideKind" option-label="name" option-value="id"
+                :options="collect(SageItems::BY_PROFESSION)->map(fn ($k) => ['id' => $k, 'name' => SageItems::KINDS[$k]])->all()" />
+            <x-select label="Profession" wire:model="overrideProfession" :options="$professions" option-label="name" option-value="id" placeholder="Choose" />
+            <x-input label="Sage item code" wire:model="overrideCode" />
+            <x-input label="VAT code" wire:model="overrideTax" placeholder="Optional" />
+            <x-button label="Add" icon="o-plus" class="btn-primary" wire:click="addOverride" spinner="addOverride" />
+        </div>
+
+        <div class="overflow-x-auto mt-4">
+            <table class="table table-sm table-zebra">
+                <thead><tr><th>Fee</th><th>Profession</th><th>Item code</th><th>VAT code</th><th></th></tr></thead>
+                <tbody>
+                    @forelse($overrides as $o)
+                        <tr wire:key="override-{{ $o->id }}">
+                            <td>{{ SageItems::KINDS[$o->kind] ?? $o->kind }}</td>
+                            <td>{{ $o->profession->name ?? '—' }}</td>
+                            <td class="font-mono">{{ $o->item_code }}</td>
+                            <td>{{ $o->tax_code ?: '—' }}</td>
+                            <td class="text-right"><x-button icon="o-trash" class="btn-xs btn-error btn-outline" wire:click="removeOverride({{ $o->id }})" wire:confirm="Remove this code?" /></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="text-center opacity-60">None. Every profession uses the fee's code above.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </x-card>
+</div>

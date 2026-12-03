@@ -40,12 +40,12 @@ class Sagestatement extends Component
         $this->validate(['from' => 'required|date', 'to' => 'required|date|after_or_equal:from']);
 
         if ($sage->request($this->customer, $this->from, $this->to) === 0) {
-            $this->warning('This customer has no registration number yet, so there is no Sage account to read.');
+            $this->warning('This customer has no registration number yet, so there is no account statement to read.');
 
             return;
         }
 
-        $this->success('Requested from Sage. It will appear here shortly.');
+        $this->success('Refreshing your financial statement. It will appear here shortly.');
     }
 
     public function render()

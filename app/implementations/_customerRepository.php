@@ -47,7 +47,7 @@ class _customerRepository implements icustomerInterface
         return $this->customer
             ->with([
                 'nationality', 'province', 'city', 'employmentstatus', 'employmentlocation',
-                'customerprofessions.profession', 'customerprofessions.registertype', 'customerprofessions.applications',
+                'customerprofessions.profession', 'customerprofessions.registertype', 'customerprofessions.applications', 'customerprofessions.registration',
             ])
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
@@ -77,10 +77,11 @@ class _customerRepository implements icustomerInterface
                 $compliantcheck = function ($q) {
                     $q->where('status', 'APPROVED')->whereDate('certificate_expiry_date', '>=', now());
                 };
+                $studentcheck = fn ($q) => $q->where('customertype_id', 3)->whereHas('registration', fn ($r) => $r->where('status', 'APPROVED'));
                 if ($value === 'COMPLIANT') {
-                    $query->whereHas('customerprofessions.applications', $compliantcheck);
+                    $query->where(fn ($w) => $w->whereHas('customerprofessions.applications', $compliantcheck)->orWhereHas('customerprofessions', $studentcheck));
                 } elseif ($value === 'NON_COMPLIANT') {
-                    $query->whereDoesntHave('customerprofessions.applications', $compliantcheck);
+                    $query->whereDoesntHave('customerprofessions.applications', $compliantcheck)->whereDoesntHave('customerprofessions', $studentcheck);
                 }
             });
     }

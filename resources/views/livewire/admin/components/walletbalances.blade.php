@@ -1,11 +1,11 @@
 <div>
     @if($customer)
-    <div class="grid lg:grid-cols-2 gap-2 mt-2 mb-2">
+    <div class="grid grid-cols-2 gap-3 mt-2 mb-2">
     @foreach ($balances as $balance)
 
-     <div class="p-3 rounded-lg outline outline-1 outline-gray-200 text-center ">
-        <div class="text-sm text-gray-500">{{ $balance['currency'] }} wallet balance</div>
-       <div class="text-lg font-bold">{{ number_format($balance['balance'], 2) }}</div>
+     <div class="p-3 rounded-box border border-base-300 bg-base-100 text-center">
+        <div class="text-xs sm:text-sm opacity-60">{{ $balance['currency'] }} wallet</div>
+       <div class="text-xl sm:text-2xl font-bold">{{ number_format($balance['balance'], 2) }}</div>
        @if(config('generalutils.wallet_topup'))
        @if(auth()->user()->accounttype_id == 1)
        <div><x-button label="Topup" icon="o-arrow-right" class="btn btn-xs btn-primary btn-outline" wire:click="opentopup({{ $balance['currency_id'] }})" /></div>

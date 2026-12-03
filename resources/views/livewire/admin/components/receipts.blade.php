@@ -20,7 +20,7 @@
            </div>
       
             @if($walletbalance <= 0)
-                <x-alert class="alert-error" title="Insufficient wallet balance" />
+                <x-alert class="alert-error" title="Insufficient wallet balance" description="Pay at the bank, then attach your proof of payment (Attach Payment) or wait for the bank transaction to be captured." />
             @else
             <x-button label="Make payment" icon="o-arrow-right"  class="btn mt-2 w-full btn-success" type="submit" spinner/>
             @endif

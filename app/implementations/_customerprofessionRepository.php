@@ -104,8 +104,14 @@ class _customerprofessionRepository implements icustomerprofessionInterface
 
     public function getcustomerstudent($uuid)
     {
-        $customerprofession = $this->customerprofession->with('documents.document', 'studentqualifications.qualificationlevel', 'studentqualifications.documents.document', 'placements', 'registration', 'customer')->where('uuid', $uuid)->first();
-        $documentrequirements = $this->documentrequirement->with('document')->where('tire_id', $customerprofession->profession->tire_id)->where('customertype_id', $customerprofession->customertype_id)->get();
+        $customerprofession = $this->customerprofession->with('documents.document', 'studentqualifications.qualificationlevel', 'studentqualifications.documents.document', 'placements', 'registration', 'customer', 'profession.tires')->where('uuid', $uuid)->first();
+        // Approved before serial certificate numbers: the old number was a copy of the registration/customer number
+        $reg = $customerprofession->registration;
+        if ($reg && $reg->status === 'APPROVED' && ! \App\Services\CertificateNumbers::isSerial($reg->certificatenumber)
+            && (blank($reg->certificatenumber) || $reg->certificatenumber === $customerprofession->registrationnumber || $reg->certificatenumber === $customerprofession->customer?->regnumber)) {
+            $reg->update(['certificatenumber' => $this->generalutils->generatecertificatenumber($reg->year, null, $reg->id)]);
+        }
+        $documentrequirements = $this->documentrequirement->with('document')->where('tire_id', $customerprofession->tire_id ?? $customerprofession->profession->tires->first()?->tire_id)->where('customertype_id', $customerprofession->customertype_id)->where('applicationtype_id', 1)->get();
         $uploaddocuments = [];
         foreach ($documentrequirements as $documentrequirement) {
             $upload = false;
@@ -118,7 +124,7 @@ class _customerprofessionRepository implements icustomerprofessionInterface
                 'upload' => $upload,
             ];
         }
-        $invoice = $this->invoice->with('currency')->where('source_id', $customerprofession->id)->where('description', 'Registration')->where('year', date('Y'))->first();
+        $invoice = $this->invoice->with('currency')->where('source', 'customerprofession')->where('source_id', $customerprofession->id)->where('description', 'Registration')->orderByDesc('id')->first();
 
         return [
             'customerprofession' => $customerprofession,
@@ -199,11 +205,63 @@ class _customerprofessionRepository implements icustomerprofessionInterface
         }
     }
 
+    /**
+     * The student's registration invoice, at the registration fee for students at their employment location.
+     * The registration waits (PENDING) until the invoice is paid; paying it sends it for approval.
+     */
+    public function generatestudentinvoice($id)
+    {
+        try {
+            $profession = $this->customerprofession->find($id);
+            if (! $profession) {
+                return ['status' => 'error', 'message' => 'Customer profession not found'];
+            }
+            if ($this->invoice->where('source', 'customerprofession')->where('source_id', $profession->id)->where('description', 'Registration')->exists()) {
+                return ['status' => 'error', 'message' => 'A registration invoice has already been generated.'];
+            }
+
+            $fee = \Illuminate\Support\Facades\DB::table('registrationfees')
+                ->where('customertype_id', $profession->customertype_id)->where('employmentlocation_id', $profession->employmentlocation_id)
+                ->orderByDesc('year')->orderByDesc('id')->first();
+            if (! $fee) {
+                return ['status' => 'error', 'message' => 'No registration fee has been set for students at this employment location. Please contact the council.'];
+            }
+
+            \Illuminate\Support\Facades\DB::transaction(function () use ($profession, $fee) {
+                $this->customerprofessionregistration->firstOrCreate(
+                    ['customerprofession_id' => $profession->id],
+                    ['customer_id' => $profession->customer_id, 'year' => date('Y'), 'status' => 'PENDING']);
+
+                $this->invoice->create([
+                    'uuid' => Str::uuid()->toString(),
+                    'customer_id' => $profession->customer_id,
+                    'source' => 'customerprofession',
+                    'source_id' => $profession->id,
+                    'description' => 'Registration',
+                    'invoice_number' => $this->generalutils->generateinvoice($profession->id),
+                    'amount' => $fee->amount,
+                    'currency_id' => $fee->currency_id,
+                    'year' => date('Y'),
+                    'status' => 'PENDING',
+                    'createdby' => Auth::id(),
+                ]);
+            });
+
+            return ['status' => 'success', 'message' => 'Registration invoice generated. Settle it to send the registration for approval.'];
+        } catch (\Throwable $th) {
+            return ['status' => 'error', 'message' => $th->getMessage()];
+        }
+    }
+
     public function generateregistrationinvoice($id)
     {
         $customerprofession = $this->customerprofession->with('registration')->find($id);
         if (! $customerprofession) {
             return ['status' => 'error', 'message' => 'Customer profession not found'];
+        }
+        // Students pay their registration fee first; it is not waived like a practitioner's registration step
+        if ((int) $customerprofession->customertype_id === 3) {
+            return $this->generatestudentinvoice($customerprofession->id);
         }
         $registrationinvoice = $this->invoicerepo->createInvoice(['description' => 'Registration', 'customerprofession_id' => $customerprofession->id, 'year' => date('Y')]);
         if ($registrationinvoice['status'] == 'error') {
@@ -577,10 +635,6 @@ public function uploadDocument(array $data)
                 // The profession's registration number is also the customer code in Sage.
                 $customerprofession->update(['registrationnumber' => $regnumber]);
 
-                if ($customerprofession->registration && $customerprofession->registration->certificatenumber) {
-                    $customerprofession->registration->update(['certificatenumber' => $regnumber]);
-                }
-
                 // Practising certificates have their own numbers: only change those that repeated the old registration number
                 if ($old !== '') {
                     foreach ($customerprofession->applications->where('certificate_number', $old) as $application) {
@@ -672,7 +726,11 @@ public function uploadDocument(array $data)
                             'customer_id' => $customerprofession->customer_id, 'year' => date('Y'), 'status' => 'AWAITING']);
                     if ($customerregistration) {
                         // Keep the customer's existing registration number when they have one
-                        $certificatenumber = $customerprofession->customer->regnumber ?: $this->generalutils->generatecertificatenumber($customerregistration->year, $customerprofession->profession->prefix, $customerregistration->id);
+                        // A student's registration number is never made automatically: staff generate it afterwards
+                        // The certificate number is a yearly serial, not the registration number
+                        $certificatenumber = \App\Services\CertificateNumbers::isSerial($customerregistration->certificatenumber)
+                            ? $customerregistration->certificatenumber
+                            : $this->generalutils->generatecertificatenumber($customerregistration->year, null, $customerregistration->id);
                         $customerregistration->update(['status' => 'APPROVED', 'registrationdate' => date('Y-m-d'), 'user_id' => Auth::user()->id, 'certificatenumber' => $certificatenumber]);
                         // Some imported practitioners have no login; that must not stop the approval
                         $user = $customerprofession->customer->customeruser?->user;
@@ -699,8 +757,9 @@ public function uploadDocument(array $data)
                             'customer_id' => $customerprofession->customer_id, 'registertype_id' => $customerprofession->registertype_id,
                             'applicationtype_id' => 1, 'year' => date('Y'), 'status' => 'AWAITING']);
                     if ($customerprofessionapplication) {
-                        // Keep the customer's existing registration number when they have one
-                        $certificatenumber = $customerprofession->customer->regnumber ?: $this->generalutils->generatecertificatenumber($customerprofessionapplication->year, $customerprofession->profession->prefix, $customerprofessionapplication->id);
+                        $certificatenumber = \App\Services\CertificateNumbers::isSerial($customerprofessionapplication->certificate_number)
+                            ? $customerprofessionapplication->certificate_number
+                            : $this->generalutils->generatecertificatenumber($customerprofessionapplication->year, null, $customerprofessionapplication->id);
                         $customerprofessionapplication->update(['status' => 'APPROVED', 'approvedby' => Auth::user()->id, 'certificate_number' => $certificatenumber, 'registration_date' => date('Y-m-d'), 'certificate_expiry_date' => date('Y').'-12-31']);
                         $customerprofession->update(['status' => 'APPROVED']);
                         $user = $customerprofession->customer->customeruser?->user;

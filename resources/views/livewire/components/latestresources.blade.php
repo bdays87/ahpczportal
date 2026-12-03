@@ -1,5 +1,5 @@
 <div>
-    <x-card title="Latest Resources" separator class="border-2 border-gray-200">
+    <x-card title="Latest Resources" separator class="border border-base-300">
         <x-slot:menu>
             <x-button 
                 icon="o-arrow-right" 

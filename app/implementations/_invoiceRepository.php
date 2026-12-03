@@ -800,8 +800,13 @@ class _invoiceRepository implements invoiceInterface
             $invoice = $this->invoice->with('customer')->where('id', $invoice_id)->first();
             if ($invoice->source == 'customerprofession') {
                 $customerprofession = $this->customerprofession->where('id', $invoice->source_id)->first();
-                $customerprofession->status = 'AWAITING_FINANCE';
-                $customerprofession->save();
+                // A student whose registration is already approved stays approved while finance checks the payment
+                $approvedstudent = (int) $customerprofession->customertype_id === 3
+                    && $this->customerregistration->where('customerprofession_id', $customerprofession->id)->where('status', 'APPROVED')->exists();
+                if (! $approvedstudent) {
+                    $customerprofession->status = 'AWAITING_FINANCE';
+                    $customerprofession->save();
+                }
             }
             $invoice->status = 'AWAITING';
             $invoice->save();
@@ -1054,13 +1059,21 @@ class _invoiceRepository implements invoiceInterface
                                     'year' => date('Y'),
                                     'status' => 'AWAITING',
                                 ]);
-                            } else {
+                            } elseif ($customerregistration->status !== 'APPROVED') {
                                 $customerregistration->status = 'AWAITING';
                                 $customerregistration->save();
                             }
-                            
-                            $customerprofession->update(['status' => 'AWAITING_REG']);
-                            $user = $invoice->customer->customeruser->user;
+
+                            // Already approved (paid later): nothing goes back for approval
+                            if ($customerregistration->status === 'APPROVED') {
+                                if ((int) $customerprofession->customertype_id === 3) {
+                                    $customerprofession->update(['status' => 'APPROVED']);
+                                }
+                                $user = null;
+                            } else {
+                                $customerprofession->update(['status' => 'AWAITING_REG']);
+                                $user = $invoice->customer->customeruser?->user;
+                            }
                             if ($user) {
                                 $user->notify(new InvoiceRegistrationNotification($invoice, $customerprofession->profession));
                                 $user = User::permission('registrations.approve')->get();

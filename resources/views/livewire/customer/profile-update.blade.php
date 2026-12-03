@@ -25,14 +25,14 @@
                 <x-select label="Marital Status" wire:model="maritalstatus" :options="[['id'=>'SINGLE','label'=>'Single'], ['id'=>'MARRIED','label'=>'Married'], ['id'=>'DIVORCED','label'=>'Divorced'], ['id'=>'WIDOWED','label'=>'Widowed']]" option-label="label" option-value="id" placeholder="Select Marital Status" />
                 <x-select label="Identity Type" wire:model="identitytype" :options="[['id'=>'NATIONAL_ID','label'=>'National ID'], ['id'=>'PASSPORT','label'=>'Passport']]" option-label="label" option-value="id" placeholder="Select Identity Type" />
                 <x-input label="Identity Number" wire:model="identitynumber" />
-                <x-select label="Nationality" wire:model.live="nationality_id" :options="$nationalities" option-label="name" option-value="id" placeholder="Select Nationality" />
+                <x-choices-offline single searchable clearable label="Nationality" wire:model.live="nationality_id" :options="$nationalities" option-label="name" option-value="id" placeholder="Select Nationality" />
 
                 @if($nationality_id != 230)
-                <x-select label="City" wire:model="city_id" :options="$cities" option-label="name" option-value="id" placeholder="Select City" disabled/>
-                <x-select label="Province" wire:model="province_id" :options="$provinces" option-label="name" option-value="id" placeholder="Select Province" disabled/>
+                <x-choices-offline single searchable clearable label="City" wire:model="city_id" :options="$cities" option-label="name" option-value="id" placeholder="Select City" disabled/>
+                <x-choices-offline single searchable clearable label="Province" wire:model="province_id" :options="$provinces" option-label="name" option-value="id" placeholder="Select Province" disabled/>
                 @else
-                <x-select label="City" wire:model="city_id" :options="$cities" option-label="name" option-value="id" placeholder="Select City"/>
-                <x-select label="Province" wire:model="province_id" :options="$provinces" option-label="name" option-value="id" placeholder="Select Province"/>
+                <x-choices-offline single searchable clearable label="City" wire:model="city_id" :options="$cities" option-label="name" option-value="id" placeholder="Select City"/>
+                <x-choices-offline single searchable clearable label="Province" wire:model="province_id" :options="$provinces" option-label="name" option-value="id" placeholder="Select Province"/>
                 @endif
                      
                 <x-input label="Address" wire:model="address" />
@@ -51,7 +51,7 @@
                 <x-button label="Cancel" link="{{ route('dashboard') }}" class="btn-outline" />
                 <x-button label="Save" type="submit" class="btn-primary" spinner="save"
                     wire:loading.attr="disabled" wire:target="save"
-                    x-bind:disabled="uploading" />
+                    x-bind:disabled="typeof uploading !== 'undefined' && uploading" />
             </x-slot:actions>
         </x-form>
         </div>

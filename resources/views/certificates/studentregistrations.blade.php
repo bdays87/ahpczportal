@@ -61,7 +61,7 @@
             </tr>
             <tr>
                 <th style="font-weight: bold; text-align: left;">Registration Number</th>
-                <td>{{ $data->customerprofession->profession->prefix }}{{ $data->customerprofession->customer->regnumber }}</td>
+                <td>{{ $data->customerprofession->registrationnumber }}</td>
             </tr>
             <tr>
                 <th style="font-weight: bold; text-align: left;">Profession</th>
@@ -86,7 +86,7 @@
     <table style="width: 100%;">
         <tbody>
           <tr>
-            <td style="text-align: left; font-weight: bold;">DATE: {{ $data->registrationdate}}<br>REG NO: {{ $data->customerprofession->customer->regnumber }}</td>
+            <td style="text-align: left; font-weight: bold;">DATE: {{ $data->registrationdate}}<br>REG NO: {{ $data->customerprofession->registrationnumber }}</td>
             <td style="text-align: right;">
                 <div style="text-align: right;">
                     <img src="./imgs/signature.png" alt="Signature" style="width: 70px; height: 70px;"><br/>

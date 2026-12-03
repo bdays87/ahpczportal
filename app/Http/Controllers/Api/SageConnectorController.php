@@ -185,6 +185,7 @@ class SageConnectorController extends Controller
                     }
 
                     $description = $invoice->description ?: 'Service Fee';
+                    $item = app(\App\Services\SageItems::class)->resolve($invoice);
 
                     return [
                         'externalId' => $invoice->invoice_number,
@@ -195,7 +196,14 @@ class SageConnectorController extends Controller
                         'source' => $invoice->source,
                         'description' => $description,
                         'lines' => [[
-                            'stockCode' => 'SERVICE-'.strtoupper(trim(preg_replace('/[^A-Za-z0-9]+/', '-', $description), '-')),
+                            // A code set on the Sage items page is used as it is; otherwise the older generated one,
+                            // which the connector's own settings may still map
+                            'stockCode' => $item['matched'] ? $item['code'] : 'SERVICE-'.strtoupper(trim(preg_replace('/[^A-Za-z0-9]+/', '-', $description), '-')),
+                            'stockCodeFixed' => $item['matched'],
+                            'feeKind' => $item['kind'],
+                            'professionId' => $item['profession'],
+                            'serviceId' => $item['service'],
+                            'taxRateCode' => $item['tax'],
                             'description' => $description,
                             'quantity' => 1,
                             'unitPrice' => (float) $invoice->amount,

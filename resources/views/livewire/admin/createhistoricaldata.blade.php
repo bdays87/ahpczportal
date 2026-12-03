@@ -167,7 +167,7 @@
             <x-slot:actions>
                 <x-button label="Cancel" wire:click="$set('createmodal', false)" />
                 <x-button label="Submit for approval" icon="o-paper-airplane" type="submit" class="btn-primary" spinner="save"
-                    wire:loading.attr="disabled" wire:target="save" x-bind:disabled="uploading" />
+                    wire:loading.attr="disabled" wire:target="save" x-bind:disabled="typeof uploading !== 'undefined' && uploading" />
             </x-slot:actions>
         </x-form>
         </div>

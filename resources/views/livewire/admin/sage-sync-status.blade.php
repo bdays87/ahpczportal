@@ -97,6 +97,8 @@
                                 <td class="font-mono text-sm">
                                     {{ $row->invoice_number }}
                                     <div class="text-xs text-gray-500 font-sans">{{ $row->description }}</div>
+                                    @php($item = app(\App\Services\SageItems::class)->resolve($row))
+                                    <div class="text-xs font-sans {{ $item['matched'] ? 'opacity-70' : 'text-warning' }}">Sage item: {{ $item['matched'] ? $item['code'] : 'not set' }}</div>
                                 </td>
                                 <td>{{ trim(($row->customer->name ?? '').' '.($row->customer->surname ?? '')) }}</td>
                                 <td>{{ $row->currency->name ?? '' }} {{ number_format((float) $row->amount, 2) }}</td>

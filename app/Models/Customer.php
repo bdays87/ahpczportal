@@ -69,6 +69,16 @@ class Customer extends Model
         }
 
         foreach ($this->customerprofessions as $customerprofession) {
+            // Students hold no practising certificate: an approved registration is what keeps them compliant
+            if ((int) $customerprofession->customertype_id === 3) {
+                $registration = $customerprofession->relationLoaded('registration') ? $customerprofession->registration : $customerprofession->registration()->first();
+                if ($registration && $registration->status === 'APPROVED') {
+                    return 'Compliant';
+                }
+
+                continue;
+            }
+
             $applications = $customerprofession->relationLoaded('applications')
                 ? $customerprofession->applications
                 : $customerprofession->applications()->get();

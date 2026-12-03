@@ -84,7 +84,7 @@
                <x-input placeholder="File"  wire:model="file" type="file" />
                <x-button icon="o-plus" label="Add Attachment" class=" btn-primary" spinner  wire:click="saveattachment"
                    wire:loading.attr="disabled" wire:target="saveattachment,file"
-                   x-bind:disabled="uploading" />
+                   x-bind:disabled="typeof uploading !== 'undefined' && uploading" />
                </div>
          
          
@@ -169,7 +169,7 @@
            <x-input placeholder="File"  wire:model="file" type="file" />
            <x-button icon="o-plus" label="Add Attachment" class=" btn-primary" spinner type="submit"
                wire:loading.attr="disabled" wire:target="saveattachment,file"
-               x-bind:disabled="uploading" />
+               x-bind:disabled="typeof uploading !== 'undefined' && uploading" />
            </div>
         </x-form>
         @endif

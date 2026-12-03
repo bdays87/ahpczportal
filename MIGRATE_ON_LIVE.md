@@ -41,6 +41,7 @@ php artisan migrate --path=database/migrations/2026_12_01_000001_add_transaction
 php artisan migrate --path=database/migrations/2026_12_02_000001_create_activity_tracking_tables.php --force
 php artisan migrate --path=database/migrations/2026_12_02_000002_add_regnumbers_submodule.php --force
 php artisan migrate --path=database/migrations/2026_12_02_000003_create_data_cleanup.php --force
+php artisan migrate --path=database/migrations/2026_12_03_000001_create_sage_item_codes.php --force
 ```
 
 Step 15 (`2026_12_02_000001_create_activity_tracking_tables.php`) creates `login_histories` and `page_visits`, adds
@@ -110,3 +111,17 @@ after step 6).
 SAGE_CONNECTOR_ENABLED=true
 SAGE_CONNECTOR_API_KEY=<same value as Portal:ApiKey in the connector's appsettings.Production.json>
 ```
+
+## Certificate serial numbers
+
+```
+php artisan migrate --path=database/migrations/2026_12_04_000001_create_certificate_sequences.php --force
+```
+
+Certificates are now numbered 000001, 000002 ... and the count starts again every year. One series is shared by all certificates. Certificates already issued keep their numbers.
+
+```
+php artisan migrate --path=database/migrations/2026_12_04_000002_heal_student_profession_status.php --force
+```
+
+Puts approved students who were left on a waiting status back to APPROVED so they can go to Sage.

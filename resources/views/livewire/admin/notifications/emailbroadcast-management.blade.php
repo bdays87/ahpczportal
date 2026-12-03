@@ -374,7 +374,7 @@
                 class="btn-primary"
                 wire:click="createCampaign"
                 wire:loading.attr="disabled" wire:target="createCampaign"
-                x-bind:disabled="uploading"
+                x-bind:disabled="typeof uploading !== 'undefined' && uploading"
                 spinner
             />
         </x-slot:actions>

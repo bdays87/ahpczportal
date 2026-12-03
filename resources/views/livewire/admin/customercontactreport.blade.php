@@ -188,7 +188,7 @@
             <x-slot:actions>
                 <x-button label="Cancel" @click="$wire.emailModal = false" wire:loading.attr="disabled" wire:target="sendEmail" />
                 <x-button label="Send Email" type="submit" class="btn-primary" spinner="sendEmail"
-                    wire:loading.attr="disabled" wire:target="sendEmail" x-bind:disabled="uploading" />
+                    wire:loading.attr="disabled" wire:target="sendEmail" x-bind:disabled="typeof uploading !== 'undefined' && uploading" />
             </x-slot:actions>
         </x-form>
     </x-modal>

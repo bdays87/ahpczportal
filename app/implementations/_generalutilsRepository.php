@@ -69,8 +69,7 @@ class _generalutilsRepository implements igeneralutilsInterface
 
     public function generatecertificatenumber($year, $prefix, $id)
     {
-        $randomnumber = rand(1000, 9999);
-
-        return $prefix.'-'.$year.'-'.$randomnumber.'-'.$id;
+        // A serial for the year (000001, 000002 ...); the prefix and id are no longer part of it
+        return \App\Services\CertificateNumbers::next($year);
     }
 }
