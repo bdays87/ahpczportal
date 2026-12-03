@@ -207,7 +207,7 @@ class Otherapplications extends Component
             $data = $otherapplication['data'];
             $qrcodeSvg = QrCode::size(300)
                 ->format('svg')
-                ->generate('Institution Name:'.$data->tradename."\n Certificate Number:".$data->certificate_number."\n expire date:".$data->certificate_expiry_date."\n verification link:".config('generalutils.base_url').'/verifications/other/'.$data->certificate_number);
+                ->generate('Institution Name:'.$data->tradename."\n Certificate Number:".$data->certificate_number."\n expire date:".$data->certificate_expiry_date."\n verification link:".rtrim(config('certificates.portal_url'), '/').route('registeredinstitutions.index', [], false));
 
             // Generate PDF with the QR code as a data URI
             if (config('generalutils.client') == 'MLCSCZ') {

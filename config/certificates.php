@@ -2,6 +2,12 @@
 
 return [
     /*
+     | The address printed in certificate QR codes. It does not depend on APP_URL, so a QR code
+     | always opens the Council portal.
+     */
+    "portal_url" => env("CERTIFICATE_PORTAL_URL", "https://portal.mlcscz.org.zw"),
+
+    /*
      | A practising certificate can only be downloaded once the Council has released it.
      | Set CERTIFICATE_COUNCIL_RELEASE=false to go back to downloading as soon as it is approved.
      */
