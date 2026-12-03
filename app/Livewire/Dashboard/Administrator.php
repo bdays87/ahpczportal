@@ -95,6 +95,8 @@ class Administrator extends Component
             fn () => Customerprofession::where('status', 'AWAITING_APP')->where('year', $year)->count());
         $add($user->can('renewalapprovals.access'), 'renewalapprovals.index', 'Renewals to approve', 'o-arrow-path',
             fn () => Customerapplication::where('status', 'AWAITING')->where('applicationtype_id', '!=', 1)->where('year', $year)->count());
+        $add($user->can('councilrelease.access'), 'councilrelease.index', 'Certificates waiting for Council approval to download', 'o-shield-check',
+            fn () => \App\Livewire\Admin\Councilrelease::waiting());
         $add($user->can('otherapplicationapproval.access'), 'otherapplicationapprovals.index', 'Other applications', 'o-clipboard-document-list',
             fn () => Otherapplication::where('status', 'AWAITING')->count());
         $add(Pendingregnumbers::maylist(), 'registrationnumbers.index', 'Waiting for a registration number', 'o-hashtag',

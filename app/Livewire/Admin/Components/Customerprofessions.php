@@ -203,9 +203,21 @@ class Customerprofessions extends Component
         $this->openmodal = true;
     }
 
+    /** The certificate list refreshes when a reprint fee is paid or its proof of payment is sent. */
+    #[\Livewire\Attributes\On('invoicesettled')]
+    #[\Livewire\Attributes\On('proofofpaymentsubmitted')]
+    public function reprintpaid() {}
+
     public function downloadregistrationcertificate($id)
     {
         $registration = $this->customerprofessionrepo->generateregistrationcertificate($id);
+        $check = \App\Services\CertificateAccess::download($registration, auth()->user());
+        if (! $check['ok']) {
+            $this->error($check['message']);
+            $this->dispatch('refresh');
+
+            return;
+        }
         // dd($registration);
         // Generate QR code as SVG string
         $qrcodeUri = \App\Services\CertificateQr::registration($registration);
@@ -234,6 +246,13 @@ class Customerprofessions extends Component
     public function downloadrapidhivtestcertificate($id)
     {
         $registration = $this->customerprofessionrepo->generateregistrationcertificate($id);
+        $check = \App\Services\CertificateAccess::download($registration, auth()->user());
+        if (! $check['ok']) {
+            $this->error($check['message']);
+            $this->dispatch('refresh');
+
+            return;
+        }
         // dd($registration);
         // Generate QR code as SVG string
         $qrcodeUri = \App\Services\CertificateQr::registration($registration);
@@ -263,6 +282,13 @@ class Customerprofessions extends Component
      public function downloadscbttcertificate($id)
     {
         $registration = $this->customerprofessionrepo->generateregistrationcertificate($id);
+        $check = \App\Services\CertificateAccess::download($registration, auth()->user());
+        if (! $check['ok']) {
+            $this->error($check['message']);
+            $this->dispatch('refresh');
+
+            return;
+        }
         // dd($registration);
         // Generate QR code as SVG string
         $qrcodeUri = \App\Services\CertificateQr::registration($registration);
@@ -291,6 +317,13 @@ class Customerprofessions extends Component
     public function downloadscmltcertificate($id)
     {
         $registration = $this->customerprofessionrepo->generateregistrationcertificate($id);
+        $check = \App\Services\CertificateAccess::download($registration, auth()->user());
+        if (! $check['ok']) {
+            $this->error($check['message']);
+            $this->dispatch('refresh');
+
+            return;
+        }
         // dd($registration);
         // Generate QR code as SVG string
         $qrcodeUri = \App\Services\CertificateQr::registration($registration);
@@ -322,8 +355,13 @@ class Customerprofessions extends Component
     public function downloadpractisingcertificate($id)
     {
         $practising = $this->customerprofessionrepo->generatepractisingcertificate($id);
-        if (! $practising || ! $practising->isReleased()) {
-            $this->error('This certificate has not been released by the Council yet.');
+        if (! $practising) {
+            return;
+        }
+        $check = \App\Services\CertificateAccess::download($practising, auth()->user());
+        if (! $check['ok']) {
+            $this->error($check['message']);
+            $this->dispatch('refresh');
 
             return;
         }

@@ -803,7 +803,7 @@ class _invoiceRepository implements invoiceInterface
                 // A student whose registration is already approved stays approved while finance checks the payment
                 $approvedstudent = (int) $customerprofession->customertype_id === 3
                     && $this->customerregistration->where('customerprofession_id', $customerprofession->id)->where('status', 'APPROVED')->exists();
-                if (! $approvedstudent) {
+                if (! $approvedstudent && $invoice->description !== \App\Services\CertificateAccess::REPRINT) {
                     $customerprofession->status = 'AWAITING_FINANCE';
                     $customerprofession->save();
                 }

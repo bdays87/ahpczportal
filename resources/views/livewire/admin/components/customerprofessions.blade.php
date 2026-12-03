@@ -311,13 +311,7 @@
                             {{ $customerprofession?->registration?->registrationdate ?? 'N/A' }}
                         </p>
                     </div>
-                    <x-button
-                        icon="o-arrow-down-tray"
-                        label="Download"
-                        class="btn-outline"
-                        spinner
-                        wire:click="downloadrapidhivtestcertificate({{ $customerprofession?->registration?->id }})"
-                    />
+                    @include('livewire.admin.partials.certificatedownload', ['cert' => $customerprofession?->registration, 'method' => 'downloadrapidhivtestcertificate'])
                 </div>
             </div>
 
@@ -335,13 +329,7 @@
                         {{ $customerprofession?->registration?->registrationdate ?? 'N/A' }}
                     </p>
                 </div>
-                <x-button
-                    icon="o-arrow-down-tray"
-                    label="Download"
-                    class="btn-outline"
-                    spinner
-                    wire:click="downloadregistrationcertificate({{ $customerprofession?->registration?->id }})"
-                />
+                @include('livewire.admin.partials.certificatedownload', ['cert' => $customerprofession?->registration, 'method' => 'downloadregistrationcertificate'])
             </div>
         </div>
           @if($customerprofession?->profession->name=="STATE  CERTIFIED MEDICAL LABORATORY TECHNICIAN")
@@ -350,13 +338,7 @@
                 <h4 class="text-lg font-semibold mb-4">State Certified Medical Laboratory Technician(SCMLT) Certificate</h4>
                 <div class="bg-white rounded-lg p-4 flex items-center justify-between border border-gray-200">
 
-                    <x-button
-                        icon="o-arrow-down-tray"
-                        label="Download"
-                        class="btn-outline"
-                        spinner
-                        wire:click="downloadscmltcertificate({{ $customerprofession?->registration?->id }})"
-                    />
+                    @include('livewire.admin.partials.certificatedownload', ['cert' => $customerprofession?->registration, 'method' => 'downloadscmltcertificate'])
                 </div>
             </div>
         @endif
@@ -367,13 +349,7 @@
                 <h4 class="text-lg font-semibold mb-4">State Certified Blood TTransfusion Technician(SCBTT) Certificate</h4>
                 <div class="bg-white rounded-lg p-4 flex items-center justify-between border border-gray-200">
 
-                    <x-button
-                        icon="o-arrow-down-tray"
-                        label="Download"
-                        class="btn-outline"
-                        spinner
-                        wire:click="downloadscbttcertificate({{ $customerprofession?->registration?->id }})"
-                    />
+                    @include('livewire.admin.partials.certificatedownload', ['cert' => $customerprofession?->registration, 'method' => 'downloadscbttcertificate'])
                 </div>
             </div>
         @endif
@@ -407,13 +383,7 @@
                                 </p>
                             </div>
                             @if ($application->isReleased())
-                            <x-button
-                                icon="o-arrow-down-tray"
-                                label="Download"
-                                class="btn-sm btn-outline"
-                                spinner
-                                wire:click="downloadpractisingcertificate({{ $application->id }})"
-                            />
+                            @include('livewire.admin.partials.certificatedownload', ['cert' => $application, 'method' => 'downloadpractisingcertificate'])
                             @else
                                 <x-badge value="Awaiting Council approval" class="badge-warning" />
                             @endif
