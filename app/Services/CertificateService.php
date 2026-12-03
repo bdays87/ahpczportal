@@ -27,6 +27,10 @@ class CertificateService
         $customer = $registration->customerprofession->customer;
         $professionname = $registration->customerprofession->profession->name ?? '';
 
+        $check = CertificateAccess::download($registration, auth()->user());
+        if (! $check['ok']) {
+            throw new \RuntimeException($check['message']);
+        }
         $qr = CertificateQr::registration($registration);
 
         if (config('generalutils.client') == 'AHPCZ') {
@@ -44,8 +48,9 @@ class CertificateService
         $customer = $application->customerprofession->customer;
         $professionname = strtoupper($application->customerprofession->profession->name ?? '');
 
-        if (! $application->isReleased()) {
-            throw new \RuntimeException('This practising certificate has not been released by the Council yet.');
+        $check = CertificateAccess::download($application, auth()->user());
+        if (! $check['ok']) {
+            throw new \RuntimeException($check['message']);
         }
         $qr = CertificateQr::practising($application);
 

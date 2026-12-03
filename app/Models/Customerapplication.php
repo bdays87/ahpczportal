@@ -20,8 +20,7 @@ class Customerapplication extends Model
     /** Approved by staff and, where the Council must release it, released for download. */
     public function isReleased(): bool
     {
-        return $this->status === 'APPROVED'
-            && (! config('certificates.council_release') || $this->council_released_at !== null);
+        return \App\Services\CertificateAccess::released($this);
     }
 
     public function customerprofession()

@@ -22,6 +22,7 @@ class SageItems
         'maintenance' => 'Maintenance',
         'assessment' => 'Qualification assessment',
         'registration' => 'Registration (students, and older invoices)',
+        'reprint' => 'Certificate reprint (extra downloads)',
     ];
 
     /** Kinds that may differ by profession. */
@@ -47,6 +48,7 @@ class SageItems
                 'New Application' => 'new_application',
                 'Qualification Assessment' => 'assessment',
                 'Registration' => 'registration',
+                CertificateAccess::REPRINT => 'reprint',
                 default => 'default',
             }, 'service' => null];
         }

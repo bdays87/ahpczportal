@@ -133,3 +133,10 @@ Puts approved students who were left on a waiting status back to APPROVED so the
 
 Then, on the Roles page, give the Council role the "Council release" permissions (councilrelease.access and councilrelease.approve).
 Optional .env settings: CERTIFICATE_COUNCIL_RELEASE=true, CPD_MINIMUM_POINTS=25.
+
+## Certificate downloads and Council release of registration certificates
+
+    php artisan migrate --path=database/migrations/2026_12_06_000001_certificate_downloads_and_release.php --force
+    php artisan view:clear
+
+Give the right roles `certificatesettings.access` / `certificatesettings.modify` (Settings > Certificate downloads) and keep `councilrelease.*` for the Council. Set the free downloads, reprint fees and currency on that page. Optionally add a Sage item for "Certificate reprint" on the Sage items page.

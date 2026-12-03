@@ -385,6 +385,14 @@ class Customerstudentshow extends Component
         }
    
         //dd($registration);
+        $check = \App\Services\CertificateAccess::download($registration, auth()->user());
+        if (! $check['ok']) {
+            $this->error($check['message']);
+            $this->dispatch('refresh');
+
+            return;
+        }
+
         // Generate QR code as SVG string
         $qrcodeUri = \App\Services\CertificateQr::registration($registration);
         

@@ -205,7 +205,7 @@
                             @elseif($approved && $paid && ! $data['customerprofession']->registrationnumber)
                                 <span class="text-xs opacity-70">Paid and approved. Your registration number is being issued, then you can download your certificate.</span>
                             @elseif($approved && $paid)
-                                <x-button icon="o-arrow-down-tray" label="Download certificate" class="btn-sm btn-success" spinner wire:click="downloadregistrationcertificate({{ $data['customerprofession']->registration->id }})" />
+                                @include('livewire.admin.partials.certificatedownload', ['cert' => $data['customerprofession']->registration, 'method' => 'downloadregistrationcertificate'])
                             @elseif($paid)
                                 <span class="text-xs opacity-70">Paid. Waiting for approval.</span>
                             @elseif(! $invoice)

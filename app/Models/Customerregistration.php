@@ -16,6 +16,11 @@ class Customerregistration extends Model
         'registrationdate' => 'date',
     ];
 
+    public function isReleased(): bool
+    {
+        return \App\Services\CertificateAccess::released($this);
+    }
+
     public function customerprofession()
     {
         return $this->belongsTo(Customerprofession::class);
