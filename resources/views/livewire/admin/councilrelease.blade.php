@@ -29,6 +29,7 @@
                             @endif
                         </td>
                         <td class="text-right">
+                            <x-button label="View" icon="o-eye" class="btn-sm btn-outline" :link="route('councilrelease.preview', ['type' => $row['type'], 'id' => $row['id']])" external />
                             @can('councilrelease.approve')
                                 <x-button label="Release" icon="o-check-badge" class="btn-sm btn-primary" wire:click="release('{{ $row['type'] }}', {{ $row['id'] }})" wire:confirm="Release this certificate for download?" spinner />
                             @endcan
