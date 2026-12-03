@@ -46,7 +46,7 @@ class CertificateQr
     /** The public list of registered practitioners, opened already searched for this practitioner. */
     public static function link(?string $number): string
     {
-        return route('practitionerlist.index', array_filter(['search' => $number]));
+        return rtrim(config('certificates.portal_url'), '/').route('practitionerlist.index', array_filter(['search' => $number]), false);
     }
 
     private static function number($profession): string
