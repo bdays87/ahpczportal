@@ -125,3 +125,11 @@ php artisan migrate --path=database/migrations/2026_12_04_000002_heal_student_pr
 ```
 
 Puts approved students who were left on a waiting status back to APPROVED so they can go to Sage.
+
+## Council release, CPD minimum and certificate changes
+
+    php artisan migrate --path=database/migrations/2026_12_05_000001_council_release_of_practising_certificates.php --force
+    php artisan view:clear
+
+Then, on the Roles page, give the Council role the "Council release" permissions (councilrelease.access and councilrelease.approve).
+Optional .env settings: CERTIFICATE_COUNCIL_RELEASE=true, CPD_MINIMUM_POINTS=25.

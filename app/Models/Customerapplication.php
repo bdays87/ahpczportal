@@ -17,6 +17,13 @@ class Customerapplication extends Model
         'registration_date' => 'date',
     ];
 
+    /** Approved by staff and, where the Council must release it, released for download. */
+    public function isReleased(): bool
+    {
+        return $this->status === 'APPROVED'
+            && (! config('certificates.council_release') || $this->council_released_at !== null);
+    }
+
     public function customerprofession()
     {
         return $this->belongsTo(Customerprofession::class);

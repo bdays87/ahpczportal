@@ -186,6 +186,7 @@ Route::group([
     Route::get('/loginhistory', \App\Livewire\Admin\Loginhistories::class)->name('loginhistory.index');
     Route::get('/mysignins', \App\Livewire\Admin\Loginhistories::class)->name('mysignins.index');
     Route::get('/sageitems', \App\Livewire\Admin\Sageitemcodes::class)->name('sageitems.index');
+    Route::get('/councilrelease', \App\Livewire\Admin\Councilrelease::class)->name('councilrelease.index');
     Route::get('/financeaudit', \App\Livewire\Admin\Financeaudit::class)->name('financeaudit.index');
     Route::get('/financeaudit/download/{format}', [\App\Http\Controllers\FinanceDocumentController::class, 'financeAudit'])->whereIn('format', ['pdf', 'csv'])->name('financeaudit.download');
     Route::get('/accreditations', \App\Livewire\Admin\Accreditations::class)->name('accreditations.index');

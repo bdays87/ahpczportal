@@ -49,6 +49,13 @@
  
      </x-card>
 
+     @if((int) $application->applicationtype_id !== 1)
+     @php $cpdcheck = \App\Services\CpdRequirement::check($application->customerprofession_id, $application->year); @endphp
+     <x-alert icon="{{ $cpdcheck['met'] ? 'o-check-circle' : 'o-exclamation-triangle' }}" class="{{ $cpdcheck['met'] ? 'alert-success' : 'alert-warning' }} mt-5"
+        title="CPD points: {{ rtrim(rtrim(number_format($cpdcheck['points'], 1), '0'), '.') }} of {{ $cpdcheck['required'] }} required"
+        description="{{ $cpdcheck['met'] ? 'You have enough assessed CPD points with evidence.' : 'Your renewal cannot be approved until you have submitted evidence of at least '.$cpdcheck['required'].' CPD points under My CPD, and they have been assessed. Points from '.($application->year - 1).' and '.$application->year.' count.' }}" />
+     @endif
+
      @if($application->status == 'REJECTED')
      <x-card title="Application Rejected" separator class="mt-5 border-2 border-red-300 bg-red-50">
         <x-alert title="Your application was rejected." description="{{ $application->comment ?? 'Please review your documents, remove incorrect ones, re-upload the correct versions, then resubmit.' }}" icon="o-x-circle" class="alert-error mb-4"/>

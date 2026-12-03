@@ -406,6 +406,7 @@
                                     <span class="font-medium">Expiry Date:</span> {{ $application->certificate_expiry_date ?? 'N/A' }}
                                 </p>
                             </div>
+                            @if ($application->isReleased())
                             <x-button
                                 icon="o-arrow-down-tray"
                                 label="Download"
@@ -413,6 +414,9 @@
                                 spinner
                                 wire:click="downloadpractisingcertificate({{ $application->id }})"
                             />
+                            @else
+                                <x-badge value="Awaiting Council approval" class="badge-warning" />
+                            @endif
                         </div>
                     </div>
                 @empty

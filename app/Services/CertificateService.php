@@ -27,7 +27,7 @@ class CertificateService
         $customer = $registration->customerprofession->customer;
         $professionname = $registration->customerprofession->profession->name ?? '';
 
-        $qr = $this->qr('Practitioner Name:'.$customer->name.' '.$customer->surname."\n".config('generalutils.base_url').'/verifications/registration/'.$registration->certificatenumber);
+        $qr = CertificateQr::registration($registration);
 
         if (config('generalutils.client') == 'AHPCZ') {
             $view = 'certificates.ahpczregistrations';
@@ -44,7 +44,10 @@ class CertificateService
         $customer = $application->customerprofession->customer;
         $professionname = strtoupper($application->customerprofession->profession->name ?? '');
 
-        $qr = $this->qr('Practitioner Name:'.$customer->name.' '.$customer->surname."\n expire date:".$application->certificate_expiry_date."\n verification link:".config('generalutils.base_url').'/verifications/practising/'.$application->certificate_number);
+        if (! $application->isReleased()) {
+            throw new \RuntimeException('This practising certificate has not been released by the Council yet.');
+        }
+        $qr = CertificateQr::practising($application);
 
         if ($professionname === 'RAPID HIV TESTING') {
             $view = 'certificates.specialcertificates.hivpractising';

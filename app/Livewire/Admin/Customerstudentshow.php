@@ -386,13 +386,11 @@ class Customerstudentshow extends Component
    
         //dd($registration);
         // Generate QR code as SVG string
-        $qrcodeSvg = QrCode::size(300) 
-            ->format('svg')
-            ->generate(config('generalutils.base_url').'/verifications/registration/'.$registration->certificatenumber);
+        $qrcodeUri = \App\Services\CertificateQr::registration($registration);
         
         // Generate PDF with the QR code as a data URI
         $pdf = Pdf::loadView('certificates.studentregistrations', [
-            'qrcode' => 'data:image/svg+xml;base64,' . base64_encode($qrcodeSvg),
+            'qrcode' => $qrcodeUri,
             'data'=>$registration
         ]);
         

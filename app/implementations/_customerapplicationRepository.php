@@ -65,6 +65,11 @@ class _customerapplicationRepository implements icustomerapplicationInterface
             return ['status' => 'error', 'message' => 'Customer application not found'];
         }
         if ($data['status'] == 'APPROVED') {
+            // A renewal needs evidence of the minimum CPD points first
+            $cpd = \App\Services\CpdRequirement::check($customerapplication->customerprofession_id, $customerapplication->year);
+            if (! $cpd['met']) {
+                return ['status' => 'error', 'message' => \App\Services\CpdRequirement::message($cpd)];
+            }
             $certificatenumber = $this->generalutils->generatecertificatenumber($customerapplication->year, $customerapplication->customerprofession->profession->prefix, $customerapplication->id);
             $customerapplication->update(['status' => 'APPROVED', 'approvedby' => Auth::user()->id, 'certificate_number' => $certificatenumber, 'registration_date' => date('Y-m-d'), 'certificate_expiry_date' => date('Y').'-12-31']);
         } elseif ($data['status'] == 'REJECTED') {
@@ -227,14 +232,21 @@ class _customerapplicationRepository implements icustomerapplicationInterface
             })
             ->when($filters['search'], function ($query) use ($filters) {
                 if ($filters['search']) {
-                    $query->whereHas('customerprofession.customer', function ($q) use ($filters) {
-                        $q->where('name', 'like', '%'.$filters['search'].'%')
-                            ->orWhere('surname', 'like', '%'.$filters['search'].'%')
-                            ->orWhere('email', 'like', '%'.$filters['search'].'%')
-                            ->orWhere('regnumber', 'like', '%'.$filters['search'].'%');
+                    $term = '%'.$filters['search'].'%';
+                    // Name, customer number or the registration number printed on the certificate
+                    $query->whereHas('customerprofession', function ($cp) use ($term) {
+                        $cp->where('registrationnumber', 'like', $term)
+                            ->orWhereHas('customer', function ($q) use ($term) {
+                                $q->where('name', 'like', $term)
+                                    ->orWhere('surname', 'like', $term)
+                                    ->orWhere('email', 'like', $term)
+                                    ->orWhere('regnumber', 'like', $term);
+                            });
                     });
                 }
-            });
+            })
+            // Only certificates the Council has released are on the public list
+            ->when(config('certificates.council_release'), fn ($query) => $query->whereNotNull('council_released_at'));
 
         return $query->orderBy('created_at', 'desc')->whereDate('certificate_expiry_date', '>=', now())->paginate(20);
     }

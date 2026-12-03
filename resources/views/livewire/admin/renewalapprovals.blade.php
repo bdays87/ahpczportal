@@ -96,6 +96,11 @@
        label-class="font-semibold"
        label-div-class="bg-primary/5 rounded w-full p-2">
         <x-tab label="CDP points" name="cdppoints">
+            @php $cpdcheck = \App\Services\CpdRequirement::check($application['customerapplication']->customerprofession_id, $application['customerapplication']->year); @endphp
+            <div class="alert {{ $cpdcheck['met'] ? 'alert-success' : 'alert-error' }} mb-3">
+                <span><b>{{ rtrim(rtrim(number_format($cpdcheck['points'], 1), '0'), '.') }} of {{ $cpdcheck['required'] }} CPD points</b> assessed and backed by evidence.
+                @if (! $cpdcheck['met']) The renewal cannot be approved until the practitioner submits evidence for at least {{ $cpdcheck['required'] }} points. @endif</span>
+            </div>
             <table class="table table-compact">
                 <thead>
                     <tr>
