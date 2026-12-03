@@ -18,6 +18,7 @@ class Practitionerlist extends Component
     public $profession_id = null;
     public $registertype_id = null;
     public $gender = null;
+    #[\Livewire\Attributes\Url(as: 'search')]
     public $search = null;
     public $date_from = null;
     public $date_to = null;

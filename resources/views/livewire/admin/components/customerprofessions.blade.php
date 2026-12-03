@@ -8,19 +8,35 @@
     @if ($customer && $customer->customerprofessions && $customer->customerprofessions->count() > 0)
         <div class="mt-6 space-y-4">
             @forelse ($customer->customerprofessions as $customerprofession)
-                <div class="border border-gray-200 rounded-lg p-6 bg-white">
-                    <div class="flex items-start justify-between mb-4">
+                @php
+                    $isStudent = $customerprofession->customertype_id == 3;
+                    if ($isStudent) {
+                        $studentReg = $customerprofession->registration;
+                        $studentInvoice = \App\Models\Invoice::where('source', 'customerprofession')->where('source_id', $customerprofession->id)->where('description', 'Registration')->orderByDesc('id')->first();
+                        $studentPaid = $studentInvoice?->status === 'PAID';
+                        $studentApproved = $studentReg?->status === 'APPROVED';
+                        $studentState = $studentApproved ? ($studentPaid ? 'Registered' : 'Approved, payment due') : ($studentInvoice ? ($studentInvoice->status === 'AWAITING' ? 'Payment being confirmed' : ($studentPaid ? 'Awaiting approval' : 'Payment due')) : 'Not started');
+                    }
+                @endphp
+                <div class="rounded-box border border-base-300 bg-base-100 p-4 sm:p-6 shadow-sm">
+                    <div class="flex flex-col-reverse sm:flex-row sm:items-start justify-between gap-2 mb-4">
                         <div>
-                            <h3 class="text-lg font-semibold text-gray-900">
+                            <h3 class="text-lg font-semibold">
                                 {{ $customerprofession?->profession?->name }}
                             </h3>
-                            <p class="text-sm text-gray-600 mt-1">
+                            @if($isStudent)
+                            <p class="text-sm opacity-70 mt-1"><span class="font-medium">Registration number:</span> {{ $customerprofession->registrationnumber ?: 'Not issued yet' }}</p>
+                            @else
+                            <p class="text-sm opacity-70 mt-1">
                                 <span class="font-medium">Last Application:</span>
                                 {{ $customerprofession?->applications?->last()?->year ?? 'N/A' }}
                             </p>
+                            @endif
                         </div>
                         <div>
-                            @if (
+                            @if($isStudent)
+                                <x-badge value="{{ $studentState }}" class="{{ $studentState === 'Registered' ? 'badge-success' : 'badge-warning' }}" />
+                            @elseif (
                                 $customerprofession?->applications?->count() > 0 &&
                                     $customerprofession?->applications?->last()?->status == 'APPROVED')
                                 @if ($customerprofession->isCompliant())
@@ -34,38 +50,50 @@
                         </div>
                     </div>
 
+                    @if($isStudent)
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                        <div class="border border-gray-200 rounded p-3 bg-gray-50">
-                            <p class="text-xs text-gray-600 uppercase font-medium mb-1">Register Type</p>
-                            <p class="text-sm font-semibold text-gray-900">{{ $customerprofession->applications?->last()->registertype?->name ?? 'N/A' }}</p>
+                        @foreach(['Register Type' => $customerprofession->registertype?->name ?? 'Student', 'Customer Type' => $customerprofession->customertype?->name ?? 'Student', 'Registration' => $studentReg ? ucfirst(strtolower($studentReg->status)) : 'Not started', 'Payment' => $studentInvoice ? ($studentPaid ? 'Paid '.$studentInvoice->currency->name.' '.number_format($studentInvoice->amount, 2) : ucfirst(strtolower($studentInvoice->status)).' '.$studentInvoice->currency->name.' '.number_format($studentInvoice->amount, 2)) : 'No invoice yet'] as $label => $value)
+                        <div class="rounded-lg border border-base-300 bg-base-200/60 p-3">
+                            <p class="text-xs uppercase font-medium opacity-60 mb-1">{{ $label }}</p>
+                            <p class="text-sm font-semibold">{{ $value }}</p>
+                        </div>
+                        @endforeach
+                    </div>
+                    @else
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                        <div class="rounded-lg border border-base-300 bg-base-200/60 p-3">
+                            <p class="text-xs uppercase font-medium opacity-60 mb-1">Register Type</p>
+                            <p class="text-sm font-semibold">{{ $customerprofession->applications?->last()->registertype?->name ?? 'N/A' }}</p>
                         </div>
 
-                        <div class="border border-gray-200 rounded p-3 bg-gray-50">
-                            <p class="text-xs text-gray-600 uppercase font-medium mb-1">Customer Type</p>
-                            <p class="text-sm font-semibold text-gray-900">{{ $customerprofession?->customertype?->name ?? 'N/A' }}</p>
+                        <div class="rounded-lg border border-base-300 bg-base-200/60 p-3">
+                            <p class="text-xs uppercase font-medium opacity-60 mb-1">Customer Type</p>
+                            <p class="text-sm font-semibold">{{ $customerprofession?->customertype?->name ?? 'N/A' }}</p>
                         </div>
 
-                        <div class="border border-gray-200 rounded p-3 bg-gray-50">
-                            <p class="text-xs text-gray-600 uppercase font-medium mb-1">Application Type</p>
-                            <p class="text-sm font-semibold text-gray-900">{{ $customerprofession?->applications?->last()?->applicationtype?->name ?? 'N/A' }}</p>
+                        <div class="rounded-lg border border-base-300 bg-base-200/60 p-3">
+                            <p class="text-xs uppercase font-medium opacity-60 mb-1">Application Type</p>
+                            <p class="text-sm font-semibold">{{ $customerprofession?->applications?->last()?->applicationtype?->name ?? 'N/A' }}</p>
                         </div>
 
-                        <div class="border border-gray-200 rounded p-3 bg-gray-50">
-                            <p class="text-xs text-gray-600 uppercase font-medium mb-1">Application Status</p>
-                            <p class="text-sm font-semibold text-gray-900">{{ $customerprofession?->applications?->last()?->status ?? 'N/A' }}</p>
+                        <div class="rounded-lg border border-base-300 bg-base-200/60 p-3">
+                            <p class="text-xs uppercase font-medium opacity-60 mb-1">Application Status</p>
+                            <p class="text-sm font-semibold">{{ $customerprofession?->applications?->last()?->status ?? 'N/A' }}</p>
                         </div>
                     </div>
 
-                    @if($customerprofession->applications?->last()?->status == 'APPROVED')
-                        <div class="border border-gray-200 rounded p-3 bg-gray-50 mb-4">
-                            <p class="text-xs text-gray-600 uppercase font-medium mb-2">CDP Status</p>
+                    @endif
+
+                    @if(! $isStudent && $customerprofession->applications?->last()?->status == 'APPROVED')
+                        <div class="rounded-lg border border-base-300 bg-base-200/60 p-3 mb-4">
+                            <p class="text-xs uppercase font-medium opacity-60 mb-2">CDP Status</p>
                             <div class="flex flex-wrap items-center gap-3">
                                 <div class="flex items-center gap-2">
-                                    <span class="text-sm text-gray-700 font-medium">Current CDP Points:</span>
+                                    <span class="text-sm font-medium opacity-80">Current CDP Points:</span>
                                     <x-badge value="{{ $customerprofession?->totalcdpoints($customerprofession?->applications?->last()?->year) }}" class="{{ $customerprofession?->totalcdpoints($customerprofession?->applications?->last()?->year) >= $customerprofession?->profession?->tires?->where('tire_id',$customerprofession?->tire_id)?->first()?->minimum_cdp ?? 0 ? 'badge-success' : 'badge-error' }}" />
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <span class="text-sm text-gray-700 font-medium">Minimum Required:</span>
+                                    <span class="text-sm font-medium opacity-80">Minimum Required:</span>
                                     <x-badge value="{{ $customerprofession?->profession?->tires?->where('tire_id',$customerprofession?->tire_id)?->first()?->minimum_cdp ?? 0 }}" class="badge-success" />
                                 </div>
                                 <livewire:admin.components.mycdps :customerprofession="$customerprofession" />
@@ -74,14 +102,22 @@
                         </div>
                     @endif
 
-                    <div class="flex flex-wrap items-center gap-2 pt-4 border-t border-gray-200">
+                    <div class="flex flex-wrap items-center gap-2 pt-4 border-t border-base-300">
                         @php
                             $lastApp = $customerprofession->applications?->last();
                             $renewedYears = $customerprofession->applications->filter(fn($a) => $a->applicationtype_id != 1)->pluck('year')->toArray();
                             $availableSessions = $openSessions->filter(fn($s) => !in_array($s->year, $renewedYears));
                         @endphp
 
-                        @if($lastApp?->status == 'REJECTED')
+                        @if($isStudent)
+                            {{-- Students: registration, documents and payment all happen on the student page --}}
+                            @if($customerprofession->uuid)
+                                <x-button icon="o-eye" label="{{ $studentPaid ? ($studentApproved ? 'View details and certificate' : 'View details') : 'View details and make payment' }}" class="btn-sm {{ $studentPaid ? 'btn-outline' : 'btn-primary' }}" link="{{ route('customer.student.show', $customerprofession->uuid) }}" spinner />
+                            @endif
+                            @if(! $studentInvoice && ! $studentApproved)
+                                <x-button icon="o-trash" label="Delete" class="btn-sm btn-outline btn-error" wire:click="delete({{ $customerprofession->id }})" wire:confirm="Are you sure you want to delete this profession?" spinner />
+                            @endif
+                        @elseif($lastApp?->status == 'REJECTED')
                             <x-alert title="Application Rejected" description="{{ $lastApp->comment ?? 'Your application was rejected. Please fix your documents and resubmit.' }}" icon="o-x-circle" class="alert-error w-full mb-2"/>
                             <x-button icon="o-arrow-right-circle" label="Fix &amp; Resubmit" class="btn-sm btn-error btn-outline"
                                 link="{{ route('customers.application.renewal', $lastApp->uuid) }}"
@@ -147,10 +183,10 @@
                     </div>
                 </div>
             @empty
-                <div class="border border-gray-200 rounded-lg p-12 text-center bg-white">
-                    <x-icon name="o-academic-cap" class="w-16 h-16 mx-auto text-gray-400 mb-4" />
-                    <h3 class="text-lg font-semibold text-gray-900 mb-2">No Professions Found</h3>
-                    <p class="text-gray-600 mb-6">This practitioner hasn't added any professional qualifications yet.</p>
+                <div class="rounded-box border border-base-300 bg-base-100 p-8 sm:p-12 text-center">
+                    <x-icon name="o-academic-cap" class="w-16 h-16 mx-auto opacity-40 mb-4" />
+                    <h3 class="text-lg font-semibold mb-2">No Professions Found</h3>
+                    <p class="opacity-70 mb-6">This practitioner hasn't added any professional qualifications yet.</p>
                     <x-button
                         icon="o-plus"
                         label="Add First Profession"
@@ -162,16 +198,16 @@
             @endforelse
         </div>
     @elseif(!$customer)
-        <div class="mt-6 border border-gray-200 rounded-lg p-12 text-center bg-white">
-            <x-icon name="o-exclamation-triangle" class="w-16 h-16 mx-auto text-gray-400 mb-4" />
-            <h3 class="text-lg font-semibold text-gray-900 mb-2">Customer Not Found</h3>
-            <p class="text-gray-600">Unable to load customer information. Please try again later.</p>
+        <div class="mt-6 rounded-box border border-base-300 bg-base-100 p-8 sm:p-12 text-center">
+            <x-icon name="o-exclamation-triangle" class="w-16 h-16 mx-auto opacity-40 mb-4" />
+            <h3 class="text-lg font-semibold mb-2">Customer Not Found</h3>
+            <p class="opacity-70">Unable to load customer information. Please try again later.</p>
         </div>
     @else
-        <div class="mt-6 border border-gray-200 rounded-lg p-12 text-center bg-white">
-            <x-icon name="o-academic-cap" class="w-16 h-16 mx-auto text-gray-400 mb-4" />
-            <h3 class="text-lg font-semibold text-gray-900 mb-2">No Professions Found</h3>
-            <p class="text-gray-600 mb-6">Get started by adding your first professional qualification.</p>
+        <div class="mt-6 rounded-box border border-base-300 bg-base-100 p-8 sm:p-12 text-center">
+            <x-icon name="o-academic-cap" class="w-16 h-16 mx-auto opacity-40 mb-4" />
+            <h3 class="text-lg font-semibold mb-2">No Professions Found</h3>
+            <p class="opacity-70 mb-6">Get started by adding your first professional qualification.</p>
             <x-button
                 icon="o-plus"
                 label="Add First Profession"
@@ -191,7 +227,7 @@
 
         <x-form wire:submit.prevent="addprofession">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <x-select
+                <x-choices-offline single searchable clearable
                     label="Profession"
                     wire:model="profession_id"
                     placeholder="Select Profession"
@@ -265,11 +301,11 @@
         @if($customerprofession?->profession->name=="RAPID HIV TESTING")
             {{-- Rapid HIV Testing Certificate --}}
             <div class="border border-gray-200 rounded-lg p-6 mb-5 bg-gray-50">
-                <h4 class="text-lg font-semibold text-gray-900 mb-4">Rapid HIV Testing Certificate</h4>
+                <h4 class="text-lg font-semibold mb-4">Rapid HIV Testing Certificate</h4>
                 <div class="bg-white rounded-lg p-4 flex items-center justify-between border border-gray-200">
                     <div>
                         <p class="text-sm text-gray-600 mb-1">Certificate Number</p>
-                        <p class="text-lg font-semibold text-gray-900">{{ $customerprofession?->registration?->certificatenumber ?? 'N/A' }}</p>
+                        <p class="text-lg font-semibold">{{ $customerprofession?->registration?->certificatenumber ?? 'N/A' }}</p>
                         <p class="text-sm text-gray-600 mt-2">
                             <span class="font-medium">Issue Date:</span>
                             {{ $customerprofession?->registration?->registrationdate ?? 'N/A' }}
@@ -289,11 +325,11 @@
 
           {{-- Registration Certificate --}}
         <div class="border border-gray-200 rounded-lg p-6 mb-5 bg-gray-50">
-            <h4 class="text-lg font-semibold text-gray-900 mb-4">Registration Certificate</h4>
+            <h4 class="text-lg font-semibold mb-4">Registration Certificate</h4>
             <div class="bg-white rounded-lg p-4 flex items-center justify-between border border-gray-200">
                 <div>
                     <p class="text-sm text-gray-600 mb-1">Certificate Number</p>
-                    <p class="text-lg font-semibold text-gray-900">{{ $customerprofession?->registration?->certificatenumber ?? 'N/A' }}</p>
+                    <p class="text-lg font-semibold">{{ $customerprofession?->registration?->certificatenumber ?? 'N/A' }}</p>
                     <p class="text-sm text-gray-600 mt-2">
                         <span class="font-medium">Registration Date:</span>
                         {{ $customerprofession?->registration?->registrationdate ?? 'N/A' }}
@@ -311,7 +347,7 @@
           @if($customerprofession?->profession->name=="STATE  CERTIFIED MEDICAL LABORATORY TECHNICIAN")
             {{-- SCMLT Certificate --}}
             <div class="border border-gray-200 rounded-lg p-6 mb-5 bg-gray-50">
-                <h4 class="text-lg font-semibold text-gray-900 mb-4">State Certified Medical Laboratory Technician(SCMLT) Certificate</h4>
+                <h4 class="text-lg font-semibold mb-4">State Certified Medical Laboratory Technician(SCMLT) Certificate</h4>
                 <div class="bg-white rounded-lg p-4 flex items-center justify-between border border-gray-200">
 
                     <x-button
@@ -328,7 +364,7 @@
           @if($customerprofession?->profession->name=="STATE  CERTIFIED BLOOD TRANSFUSION TECHNICIAN")
             {{-- SCBTT Certificate --}}
             <div class="border border-gray-200 rounded-lg p-6 mb-5 bg-gray-50">
-                <h4 class="text-lg font-semibold text-gray-900 mb-4">State Certified Blood TTransfusion Technician(SCBTT) Certificate</h4>
+                <h4 class="text-lg font-semibold mb-4">State Certified Blood TTransfusion Technician(SCBTT) Certificate</h4>
                 <div class="bg-white rounded-lg p-4 flex items-center justify-between border border-gray-200">
 
                     <x-button
@@ -346,14 +382,14 @@
 
         {{-- Application Certificates --}}
         <div class="border border-gray-200 rounded-lg p-6 bg-gray-50">
-            <h4 class="text-lg font-semibold text-gray-900 mb-4">Application Certificates</h4>
+            <h4 class="text-lg font-semibold mb-4">Application Certificates</h4>
             <div class="space-y-3">
                 @forelse (($customerprofession->applications ?? collect())->where('status', 'APPROVED')->sortByDesc('year') as $application)
                     <div class="bg-white rounded-lg p-4 border border-gray-200">
                         <div class="flex items-center justify-between">
                             <div class="flex-1">
                                 <div class="flex items-center gap-3 mb-2">
-                                    <p class="text-sm text-gray-600">
+                                    <p class="text-sm opacity-70">
                                         <span class="font-medium">Year:</span> {{ $application->year }}
                                     </p>
                                     <x-badge value="{{ $application->applicationtype?->name ?? 'N/A' }}" class="badge-neutral" />
@@ -363,13 +399,14 @@
                                         <x-badge value="VALID" class="badge-success" />
                                     @endif
                                 </div>
-                                <p class="text-sm text-gray-600">
+                                <p class="text-sm opacity-70">
                                     <span class="font-medium">Certificate #:</span> {{ $application->certificate_number ?? 'N/A' }}
                                 </p>
-                                <p class="text-sm text-gray-600">
+                                <p class="text-sm opacity-70">
                                     <span class="font-medium">Expiry Date:</span> {{ $application->certificate_expiry_date ?? 'N/A' }}
                                 </p>
                             </div>
+                            @if ($application->isReleased())
                             <x-button
                                 icon="o-arrow-down-tray"
                                 label="Download"
@@ -377,11 +414,14 @@
                                 spinner
                                 wire:click="downloadpractisingcertificate({{ $application->id }})"
                             />
+                            @else
+                                <x-badge value="Awaiting Council approval" class="badge-warning" />
+                            @endif
                         </div>
                     </div>
                 @empty
                     <div class="bg-white rounded-lg p-8 text-center border-2 border-dashed border-gray-300">
-                        <x-icon name="o-document" class="w-12 h-12 mx-auto text-gray-400 mb-2" />
+                        <x-icon name="o-document" class="w-12 h-12 mx-auto opacity-40 mb-2" />
                         <p class="text-gray-600 font-medium">No application certificates found</p>
                     </div>
                 @endforelse
@@ -415,7 +455,7 @@
                 />
 
                 <div>
-                    <h4 class="text-sm font-semibold text-gray-900 mb-4">Select Renewal Type</h4>
+                    <h4 class="text-sm font-semibold mb-4">Select Renewal Type</h4>
                     <div class="space-y-3">
                         @foreach ($applicationtypes->where('name', '!=', 'NEW') as $type)
                             <div class="border-2 rounded-lg p-4 cursor-pointer transition-all
@@ -424,7 +464,7 @@
                                 <div class="flex items-center justify-between">
                                     <div class="flex-1">
                                         <h5 class="font-semibold text-gray-900 text-base mb-1">{{ $type->name }}</h5>
-                                        <p class="text-sm text-gray-600">{{ $type->description }}</p>
+                                        <p class="text-sm opacity-70">{{ $type->description }}</p>
                                     </div>
                                     <div>
                                         @if ($renewaltype == $type->id)

@@ -82,6 +82,29 @@
                 @endforelse
             </table>
         </x-card>
+        @can('invoices.receipt')
+        <x-card title="Confirm payment" subtitle="Paid at the bank. Check the proof above, then confirm in one step." separator class="mt-4 border-2 border-success/40">
+            @if($suggestions->count())
+                <div class="mb-4">
+                    <div class="text-sm font-semibold mb-1">Already on the imported bank statement</div>
+                    @foreach($suggestions as $s)
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 py-2" wire:key="sg-{{ $s->id }}">
+                            <div class="text-sm"><b>{{ $s->currency->name }} {{ $s->amount }}</b> &middot; {{ $s->transaction_date }} &middot; {{ $s->statement_reference }}<div class="text-xs opacity-70">{{ \Illuminate\Support\Str::limit($s->description, 90) }}</div></div>
+                            <x-button label="Use this and settle" icon="o-check" class="btn-sm btn-success" wire:click="settlewithtransaction({{ $s->id }})" wire:confirm="Use this bank line to pay the invoice?" spinner />
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+            <div class="text-sm font-semibold mb-1">Or enter it from the proof of payment</div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <x-select label="Bank account" wire:model="confirm_account_id" :options="$confirmaccounts" placeholder="Select" />
+                <x-input label="Bank reference" wire:model="confirm_reference" />
+                <x-input label="Date paid" type="date" wire:model="confirm_date" />
+                <x-input label="Amount" type="number" step="0.01" wire:model="confirm_amount" />
+            </div>
+            <x-button label="Confirm payment and settle invoice" icon="o-check-circle" class="btn-success mt-3" wire:click="confirmpayment" wire:confirm="Confirm this payment and settle the invoice?" spinner="confirmpayment" />
+        </x-card>
+        @endcan
         <x-slot:actions>
             @if($invoice)
          <livewire:admin.components.receipts :invoice="$invoice" /> 

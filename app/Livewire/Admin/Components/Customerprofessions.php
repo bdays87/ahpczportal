@@ -208,20 +208,18 @@ class Customerprofessions extends Component
         $registration = $this->customerprofessionrepo->generateregistrationcertificate($id);
         // dd($registration);
         // Generate QR code as SVG string
-        $qrcodeSvg = QrCode::size(300)
-            ->format('svg')
-            ->generate('Practitioner Name:'.$registration->customerprofession->customer->name.' '.$registration->customerprofession->customer->surname."\n".config('generalutils.base_url').'/verifications/registration/'.$registration->certificatenumber);
+        $qrcodeUri = \App\Services\CertificateQr::registration($registration);
 
         // Generate PDF with the QR code as a data URI
         $pdf = null;
         if (config('generalutils.client') == 'MLCSCZ') {
             $pdf = Pdf::loadView('certificates.registrations', [
-                'qrcode' => 'data:image/svg+xml;base64,'.base64_encode($qrcodeSvg),
+                'qrcode' => $qrcodeUri,
                 'data' => $registration,
             ]);
         } elseif (config('generalutils.client') == 'AHPCZ') {
             $pdf = Pdf::loadView('certificates.ahpczregistrations', [
-                'qrcode' => 'data:image/svg+xml;base64,'.base64_encode($qrcodeSvg),
+                'qrcode' => $qrcodeUri,
                 'data' => $registration,
             ]);
         }
@@ -238,20 +236,18 @@ class Customerprofessions extends Component
         $registration = $this->customerprofessionrepo->generateregistrationcertificate($id);
         // dd($registration);
         // Generate QR code as SVG string
-        $qrcodeSvg = QrCode::size(300)
-            ->format('svg')
-            ->generate('Practitioner Name:'.$registration->customerprofession->customer->name.' '.$registration->customerprofession->customer->surname."\n".config('generalutils.base_url').'/verifications/registration/'.$registration->certificatenumber);
+        $qrcodeUri = \App\Services\CertificateQr::registration($registration);
 
         // Generate PDF with the QR code as a data URI
         $pdf = null;
         if (config('generalutils.client') == 'MLCSCZ') {
             $pdf = Pdf::loadView('certificates.specialcertificates.hivregistrations', [
-                'qrcode' => 'data:image/svg+xml;base64,'.base64_encode($qrcodeSvg),
+                'qrcode' => $qrcodeUri,
                 'data' => $registration,
             ]);
         } elseif (config('generalutils.client') == 'AHPCZ') {
             $pdf = Pdf::loadView('certificates.ahpczregistrations', [
-                'qrcode' => 'data:image/svg+xml;base64,'.base64_encode($qrcodeSvg),
+                'qrcode' => $qrcodeUri,
                 'data' => $registration,
             ]);
         }
@@ -269,20 +265,18 @@ class Customerprofessions extends Component
         $registration = $this->customerprofessionrepo->generateregistrationcertificate($id);
         // dd($registration);
         // Generate QR code as SVG string
-        $qrcodeSvg = QrCode::size(300)
-            ->format('svg')
-            ->generate('Practitioner Name:'.$registration->customerprofession->customer->name.' '.$registration->customerprofession->customer->surname."\n".config('generalutils.base_url').'/verifications/registration/'.$registration->certificatenumber);
+        $qrcodeUri = \App\Services\CertificateQr::registration($registration);
 
         // Generate PDF with the QR code as a data URI
         $pdf = null;
         if (config('generalutils.client') == 'MLCSCZ') {
             $pdf = Pdf::loadView('certificates.specialcertificates.scbttcertificate', [
-                'qrcode' => 'data:image/svg+xml;base64,'.base64_encode($qrcodeSvg),
+                'qrcode' => $qrcodeUri,
                 'data' => $registration,
             ]);
         } elseif (config('generalutils.client') == 'AHPCZ') {
             $pdf = Pdf::loadView('certificates.ahpczregistrations', [
-                'qrcode' => 'data:image/svg+xml;base64,'.base64_encode($qrcodeSvg),
+                'qrcode' => $qrcodeUri,
                 'data' => $registration,
             ]);
         }
@@ -299,20 +293,18 @@ class Customerprofessions extends Component
         $registration = $this->customerprofessionrepo->generateregistrationcertificate($id);
         // dd($registration);
         // Generate QR code as SVG string
-        $qrcodeSvg = QrCode::size(300)
-            ->format('svg')
-            ->generate('Practitioner Name:'.$registration->customerprofession->customer->name.' '.$registration->customerprofession->customer->surname."\n".config('generalutils.base_url').'/verifications/registration/'.$registration->certificatenumber);
+        $qrcodeUri = \App\Services\CertificateQr::registration($registration);
 
         // Generate PDF with the QR code as a data URI
         $pdf = null;
         if (config('generalutils.client') == 'MLCSCZ') {
             $pdf = Pdf::loadView('certificates.specialcertificates.scmltcertificate', [
-                'qrcode' => 'data:image/svg+xml;base64,'.base64_encode($qrcodeSvg),
+                'qrcode' => $qrcodeUri,
                 'data' => $registration,
             ]);
         } elseif (config('generalutils.client') == 'AHPCZ') {
             $pdf = Pdf::loadView('certificates.ahpczregistrations', [
-                'qrcode' => 'data:image/svg+xml;base64,'.base64_encode($qrcodeSvg),
+                'qrcode' => $qrcodeUri,
                 'data' => $registration,
             ]);
         }
@@ -330,11 +322,14 @@ class Customerprofessions extends Component
     public function downloadpractisingcertificate($id)
     {
         $practising = $this->customerprofessionrepo->generatepractisingcertificate($id);
-        $qrcodeSvg = QrCode::size(300)
-            ->format('svg')
-            ->generate('Practitioner Name:'.$practising->customerprofession->customer->name.' '.$practising->customerprofession->customer->surname."\n expire date:".$practising->certificate_expiry_date."\n verification link:".config('generalutils.base_url').'/verifications/practising/'.$practising->certificate_number);
+        if (! $practising || ! $practising->isReleased()) {
+            $this->error('This certificate has not been released by the Council yet.');
 
-        $qrcode = 'data:image/svg+xml;base64,'.base64_encode($qrcodeSvg);
+            return;
+        }
+        $qrcodeUri = \App\Services\CertificateQr::practising($practising);
+
+        $qrcode = $qrcodeUri;
         $isHiv = strtoupper($practising->customerprofession->profession->name) === 'RAPID HIV TESTING';
 
         if ($isHiv) {

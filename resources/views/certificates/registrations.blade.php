@@ -6,15 +6,18 @@
 @page { size: A4 landscape; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: serif; width: 297mm; height: 210mm; overflow: hidden; }
+/* One continuous border colour */
 .b-pattern {
     position: absolute; top: 4mm; left: 4mm; right: 4mm; bottom: 4mm;
-    border: 4px solid #111;
-    background-image: repeating-conic-gradient(#111 0% 25%, #fff 0% 50%);
-    background-size: 5px 5px;
+    border: 5px solid #1f3a68;
 }
 .b-fill {
-    position: absolute; top: 12mm; left: 12mm; right: 12mm; bottom: 12mm;
-    background: #fff; border: 2px solid #111;
+    position: absolute; top: 9mm; left: 9mm; right: 9mm; bottom: 9mm;
+    background: #fff; border: 2px solid #1f3a68;
+}
+.watermark {
+    position: absolute; top: 50%; left: 50%; width: 120mm; height: 120mm;
+    margin-top: -60mm; margin-left: -60mm; opacity: 0.1;
 }
 .crest {
     position: absolute; top: 5mm; left: 50%; margin-left: -16mm;
@@ -53,14 +56,15 @@ body { font-family: serif; width: 297mm; height: 210mm; overflow: hidden; }
 </style>
 </head>
 <body>
-<div class="b-pattern" style="background-image: url('./logo/reg.png')!important;background-size: 100%!important;background-repeat: no-repeat!important;"></div>
+<div class="b-pattern"></div>
 <div class="b-fill"></div>
+<img class="watermark" src="{{ public_path('logo/mlcscz.png') }}" alt="">
 <div class="crest"><img src="./logo/mlcscz.png" alt="Crest"></div>
 <table class="wrap">
 <tr>
 <td class="td-top">
     <br/><br/><br/>
-<div class="no">NO.<span>{{ $data->customerprofession->customer->regnumber }}</span></div>
+<div class="no">NO.<span>{{ $data->customerprofession->registrationnumber ?: $data->customerprofession->customer->regnumber }}</span></div>
 <div class="c1">Zimbabwe</div>
 <div class="c2">{{ config('app.title') }}</div>
 <div class="c3">Registration Certificate</div>
@@ -69,7 +73,7 @@ body { font-family: serif; width: 297mm; height: 210mm; overflow: hidden; }
 <div class="nm">{{ strtoupper($data->customerprofession->customer->name . ' ' . $data->customerprofession->customer->surname) }}</div>
 <div class="ro">is registered on the register of</div>
 <hr class="hr">
-<div class="pr">{{ strtoupper($data->customerprofession->profession->name) }}</div>
+<div class="pr">{{ $data->customerprofession->profession->certificatetitle }}</div>
 <hr class="hr">
 <br/><br/><br/>
 <div class="lp">kept by the {{ config('app.title') }}<br>in accordance with the provisions of the Health Professions Act, CAP 27:19</div>
@@ -82,7 +86,7 @@ body { font-family: serif; width: 297mm; height: 210mm; overflow: hidden; }
 <td class="ftl">
     <br/><br/><br/>
 <div class="db">DATE<span>{{ \Carbon\Carbon::parse($data->registrationdate)->format('d F Y') }}</span></div>
-<img class="qi" src="data:image/svg+xml;base64,{{ base64_encode(QrCode::format('svg')->size(70)->generate($data->customerprofession->customer->regnumber)) }}" alt="QR">
+<img class="qi" src="{{ $qrcode }}" alt="QR">
 </td>
 <td class="ftr">
 <img class="si" src="./imgs/signature.png" alt="Signature">

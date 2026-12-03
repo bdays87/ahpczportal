@@ -13,7 +13,7 @@
             <div class="flex items-end gap-2">
                 <x-input label="Institutions CSV (.csv)" wire:model="file" type="file" accept=".csv" class="flex-1" />
                 <x-button label="Import" icon="o-arrow-up-tray" type="submit" class="btn-primary" spinner="saveimport"
-                    x-bind:disabled="uploading" />
+                    x-bind:disabled="typeof uploading !== 'undefined' && uploading" />
             </div>
             <p x-show="uploading" class="text-sm text-blue-600 mt-1 flex items-center gap-1">
                 <span class="loading loading-spinner loading-xs"></span> Uploading file, please wait...

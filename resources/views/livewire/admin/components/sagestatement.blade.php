@@ -1,10 +1,10 @@
 <div @if($waiting) wire:poll.5s @endif>
     @if($allowed)
-        <x-card title="Sage Statement" subtitle="As recorded in the council's accounts system (Sage)" class="mt-5 border-2 border-gray-200" separator>
+        <x-card title="Financial statement" subtitle="Your account as recorded by the council" class="mt-5 border-2 border-gray-200" separator>
             <div class="flex flex-wrap items-end gap-3">
                 <x-input label="From" type="date" wire:model="from" />
                 <x-input label="To" type="date" wire:model="to" />
-                <x-button label="Get from Sage" icon="o-arrow-path" class="btn-primary" wire:click="refreshFromSage" spinner="refreshFromSage" />
+                <x-button label="Refresh financial statement" icon="o-arrow-path" class="btn-primary" wire:click="refreshFromSage" spinner="refreshFromSage" />
                 @if($ready)
                     <x-button label="Print" icon="o-printer" class="btn-outline" external
                         :link="route('finance.sagestatement', ['customer' => $customer->id, 'format' => 'pdf', 'view' => 1])" />
@@ -17,14 +17,14 @@
 
             @if(! $hasCodes)
                 <x-alert class="alert-warning mt-4" icon="o-exclamation-triangle"
-                    title="There is no registration number yet, so there is no Sage account to show." />
+                    title="There is no registration number yet, so there is no account statement to show yet." />
             @elseif($waiting && $online)
-                <x-alert class="alert-info mt-4" icon="o-arrow-path" title="Getting the statement from Sage. This usually takes about a minute." />
+                <x-alert class="alert-info mt-4" icon="o-arrow-path" title="Refreshing your financial statement. This usually takes about a minute." />
             @elseif($waiting)
                 <x-alert class="alert-warning mt-4" icon="o-signal-slash"
-                    title="Waiting for the Sage connector, which is not connected right now. The statement will appear once it reconnects." />
+                    title="Your statement has been requested and will appear as soon as the accounts system is reachable." />
             @elseif($accounts->isEmpty())
-                <div class="text-center text-gray-500 p-5">Press "Get from Sage" to load the statement.</div>
+                <div class="text-center text-gray-500 p-5">Press "Refresh financial statement" to load your statement.</div>
             @endif
 
             @foreach($accounts as $account)

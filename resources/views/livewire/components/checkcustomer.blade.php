@@ -121,7 +121,7 @@
             <x-button label="Submit for Review" icon="o-paper-airplane" class="btn-primary"
                 wire:click="resubmitHistoricalData" spinner="resubmitHistoricalData"
                 wire:loading.attr="disabled" wire:target="resubmitHistoricalData"
-                x-bind:disabled="uploading" />
+                x-bind:disabled="typeof uploading !== 'undefined' && uploading" />
         </x-slot:actions>
     </x-modal>
     </div>
@@ -214,7 +214,7 @@
                         <x-input label="Date of Birth" wire:model="historicalDOB" type="date" required />
                         <x-select label="Identity Type" wire:model="historicalIdentityType" :options="[['id'=>'NATIONAL_ID','label'=>'National ID'], ['id'=>'PASSPORT','label'=>'Passport']]" option-label="label" option-value="id" placeholder="Select Identity Type" required />
                         <x-input label="Identity Number" wire:model="historicalIdentityNumber" required />
-                        <x-select label="Nationality" wire:model.live="historicalNationalityId" :options="$nationalities" option-label="name" option-value="id" placeholder="Select Nationality" required />
+                        <x-choices-offline single searchable clearable label="Nationality" wire:model.live="historicalNationalityId" :options="$nationalities" option-label="name" option-value="id" placeholder="Select Nationality" required />
                         <x-input label="Address" wire:model="historicalAddress" required />
                         <x-input label="Place of Birth" wire:model="historicalPlaceOfBirth" required />
                         <x-input label="Phone" wire:model="historicalPhone" required />
@@ -236,7 +236,7 @@
                                 </div>
 
                                 <div class="grid lg:grid-cols-3 gap-4">
-                                    <x-select 
+                                    <x-choices-offline single searchable clearable 
                                         label="Profession" 
                                         wire:model.live="historicalProfessions.{{ $index }}.profession_id" 
                                         :options="$professions" 
@@ -364,7 +364,7 @@
                     <x-slot:actions>
                         <x-button label="Submit for Approval" type="submit" class="btn-primary" spinner="submitHistoricalData"
                             wire:loading.attr="disabled" wire:target="submitHistoricalData"
-                            x-bind:disabled="uploading" />
+                            x-bind:disabled="typeof uploading !== 'undefined' && uploading" />
                         @if($hasValidCertificate === 1)
                             <x-button label="Back" wire:click="$set('currentStep', 2)" class="btn-secondary" />
                         @else
@@ -414,7 +414,7 @@
                 <div class="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                     <p class="text-sm text-blue-800">
                         <strong>Note:</strong> Since you don't have a valid registration certificate, you can create your customer account directly. 
-                        A new registration number will be automatically generated for you.
+                        You will get a customer number now. Your registration number is issued later by the Council once you are approved.
                     </p>
                 </div>
             @endif
@@ -435,14 +435,14 @@
                     <x-select label="Marital Status" wire:model="maritalstatus" :options="[['id'=>'SINGLE','label'=>'Single'], ['id'=>'MARRIED','label'=>'Married'], ['id'=>'DIVORCED','label'=>'Divorced'], ['id'=>'WIDOWED','label'=>'Widowed']]" option-label="label" option-value="id" placeholder="Select Marital Status" />
                     <x-select label="Identity Type" wire:model="identitytype" :options="[['id'=>'NATIONAL_ID','label'=>'National ID'], ['id'=>'PASSPORT','label'=>'Passport']]" option-label="label" option-value="id" placeholder="Select Identity Type" />
                     <x-input label="Identity Number" wire:model="identitynumber" />
-                    <x-select label="Nationality" wire:model.live="nationality_id" :options="$nationalities" option-label="name" option-value="id" placeholder="Select Nationality" />
+                    <x-choices-offline single searchable clearable label="Nationality" wire:model.live="nationality_id" :options="$nationalities" option-label="name" option-value="id" placeholder="Select Nationality" />
 
                     @if($nationality_id != 230)
-                        <x-select label="City" wire:model="city_id" :options="$cities ?? []" option-label="name" option-value="id" placeholder="Select City" disabled/>
-                        <x-select label="Province" wire:model="province_id" :options="$provinces ?? []" option-label="name" option-value="id" placeholder="Select Province" disabled/>
+                        <x-choices-offline single searchable clearable label="City" wire:model="city_id" :options="$cities ?? []" option-label="name" option-value="id" placeholder="Select City" disabled/>
+                        <x-choices-offline single searchable clearable label="Province" wire:model="province_id" :options="$provinces ?? []" option-label="name" option-value="id" placeholder="Select Province" disabled/>
                     @else
-                        <x-select label="Province" wire:model.live="province_id" :options="$provinces ?? []" option-label="name" option-value="id" placeholder="Select Province"/>
-                        <x-select label="City" wire:model.live="city_id" :options="($cities ?? collect())->where('province_id', $province_id ?? null)" option-label="name" option-value="id" placeholder="Select City"/>
+                        <x-choices-offline single searchable clearable label="Province" wire:model.live="province_id" :options="$provinces ?? []" option-label="name" option-value="id" placeholder="Select Province"/>
+                        <x-choices-offline single searchable clearable label="City" wire:model.live="city_id" :options="($cities ?? collect())->where('province_id', $province_id ?? null)" option-label="name" option-value="id" placeholder="Select City"/>
                     @endif
                          
                     <x-input label="Address" wire:model="address" />
@@ -454,7 +454,7 @@
                 <x-slot:actions>
                     <x-button label="Submit" type="submit" class="btn-primary" spinner="register"
                         wire:loading.attr="disabled" wire:target="register"
-                        x-bind:disabled="uploading" />
+                        x-bind:disabled="typeof uploading !== 'undefined' && uploading" />
                     @if($hasValidCertificate === 0)
                         <x-button label="Back" wire:click="$set('currentStep', 1)" class="btn-secondary" />
                     @endif

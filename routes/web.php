@@ -96,6 +96,8 @@ Route::post('/activity/idle', [\App\Http\Controllers\ActivityController::class, 
 // Public practitioner guide (no login needed) and its PDF download
 Route::get('/guide', [\App\Http\Controllers\GuideController::class, 'show'])->name('guide.index');
 Route::get('/guide/download', [\App\Http\Controllers\GuideController::class, 'download'])->name('guide.download');
+Route::get('/guide/student', [\App\Http\Controllers\GuideController::class, 'student'])->name('guide.student');
+Route::get('/guide/student/download', [\App\Http\Controllers\GuideController::class, 'studentDownload'])->name('guide.student.download');
 Route::group([
     'middleware' => 'auth',
 ], function () {
@@ -183,6 +185,8 @@ Route::group([
     Route::get('/datacleanup', \App\Livewire\Admin\Datacleanup::class)->name('datacleanup.index');
     Route::get('/loginhistory', \App\Livewire\Admin\Loginhistories::class)->name('loginhistory.index');
     Route::get('/mysignins', \App\Livewire\Admin\Loginhistories::class)->name('mysignins.index');
+    Route::get('/sageitems', \App\Livewire\Admin\Sageitemcodes::class)->name('sageitems.index');
+    Route::get('/councilrelease', \App\Livewire\Admin\Councilrelease::class)->name('councilrelease.index');
     Route::get('/financeaudit', \App\Livewire\Admin\Financeaudit::class)->name('financeaudit.index');
     Route::get('/financeaudit/download/{format}', [\App\Http\Controllers\FinanceDocumentController::class, 'financeAudit'])->whereIn('format', ['pdf', 'csv'])->name('financeaudit.download');
     Route::get('/accreditations', \App\Livewire\Admin\Accreditations::class)->name('accreditations.index');

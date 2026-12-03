@@ -1,7 +1,7 @@
 <div>
     <x-breadcrumbs :items="$breadcrumbs"    class="bg-base-300 p-3 rounded-box mt-2" />
     @can('customers.access')
-    <x-card separator class="mt-5 border-2 border-gray-200">
+    <x-card separator class="mt-5 border border-base-300 rounded-box shadow-sm">
         <x-slot:title>
             <div class="flex items-center gap-2">
                 <span>Customers</span>
@@ -9,18 +9,24 @@
             </div>
         </x-slot:title>
         <x-slot:menu>
-            <x-input placeholder="Search name, reg number, profession..." icon="o-magnifying-glass" wire:model.live.debounce.400ms="search" clearable />
+            <div class="flex flex-wrap items-center justify-end gap-2 w-full">
+            <x-input class="w-full sm:w-72" placeholder="Search name, reg number, profession..." icon="o-magnifying-glass" wire:model.live.debounce.400ms="search" clearable />
             <x-button label="Clear Filters" responsive icon="o-arrow-path" class="btn-ghost" wire:click="clearfilters" />
             <x-button label="Export CSV" responsive icon="o-arrow-down-tray" class="btn-outline" wire:click="exportcsv" spinner="exportcsv" />
             @can('customers.modify')
             <x-button label="Upload Excel" responsive icon="o-arrow-up-tray" class="btn-outline" @click="$wire.importmodal = true" />
             <x-button label="New" responsive icon="o-plus" class="btn-primary" @click="$wire.modal = true" />
             @endcan
+            </div>
         </x-slot:menu>
 
         {{-- Filters --}}
-        <div class="bg-base-200 p-4 rounded-box mb-4">
-            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <details class="group mb-4 rounded-box bg-base-200/60 border border-base-300" open>
+            <summary class="cursor-pointer select-none px-4 py-3 text-sm font-semibold flex items-center justify-between md:pointer-events-none">
+                <span class="flex items-center gap-2"><x-icon name="o-funnel" class="w-4 h-4" /> Filters</span>
+                <x-icon name="o-chevron-down" class="w-4 h-4 md:hidden group-open:rotate-180 transition" />
+            </summary>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 px-4 pb-4">
                 <x-select wire:model.live="filter_gender" label="Gender"
                     :options="[['id'=>'MALE','name'=>'Male'], ['id'=>'FEMALE','name'=>'Female']]"
                     option-label="name" option-value="id" placeholder="All Genders" icon="o-user" />
@@ -40,8 +46,44 @@
                 <x-select wire:model.live="filter_compliant" label="Compliance" :options="$complianceoptions"
                     option-label="name" option-value="id" placeholder="All" icon="o-shield-check" />
             </div>
+        </details>
+
+        {{-- Phones and small tablets: one card per person --}}
+        <div class="md:hidden space-y-3">
+            @forelse($customers as $customer)
+                @php($compliance = $customer->compliance_label)
+                <div class="rounded-box border border-base-300 bg-base-100 p-3 shadow-sm" wire:key="customer-card-{{ $customer->id }}">
+                    <div class="flex items-start gap-3">
+                        <img src="@fileurl($customer->profile, '/imgs/noimage.jpg')" onerror="this.onerror=null;this.src='/imgs/noimage.jpg';" class="w-12 h-12 shrink-0 rounded-full object-cover bg-base-200 ring ring-primary/20" alt="">
+                        <div class="min-w-0 flex-1">
+                            <div class="font-semibold break-words">{{ $customer->name }} {{ $customer->surname }}</div>
+                            <div class="flex flex-wrap items-center gap-1 mt-1">
+                                <span class="badge badge-neutral badge-outline badge-sm font-mono">{{ $customer->regnumber ?? '—' }}</span>
+                                <span class="badge badge-sm {{ $compliance == 'Compliant' ? 'badge-success' : ($compliance == 'Non-compliant' ? 'badge-error' : 'badge-ghost') }}">{{ $compliance }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    @foreach($customer->customerprofessions->unique('profession_id') as $cp)
+                        <div class="text-xs mt-2 opacity-80 break-words">{{ $cp->profession->name ?? 'N/A' }} &middot; {{ $cp->registertype->name ?? 'N/A' }}</div>
+                    @endforeach
+                    <div class="text-xs opacity-60 mt-2">ID {{ $customer->identificationnumber ?? '—' }} &middot; {{ $customer->dob ? \Carbon\Carbon::parse($customer->dob)->format('d M Y') : '—' }}</div>
+                    <div class="flex justify-end gap-2 mt-3">
+                        @can('customers.access')
+                        <x-button icon="o-eye" label="View" class="btn-sm btn-info btn-outline" link="{{ route('customers.show', $customer->uuid) }}" />
+                        @endcan
+                        @can('customers.modify')
+                        <x-button icon="o-pencil" class="btn-sm btn-warning btn-outline" wire:click="edit({{ $customer->id }})" />
+                        <x-button icon="o-trash" class="btn-sm btn-outline btn-error" wire:click="delete({{ $customer->id }})" wire:confirm="This removes this customer's profile, their user account, and every application, registration, invoice, payment and document linked to them. A copy is kept under Data cleanup so it can be restored. Continue?" />
+                        @endcan
+                    </div>
+                </div>
+            @empty
+                <div class="text-center py-8 opacity-60">No customers found.</div>
+            @endforelse
+            <div>{{ $customers->links() }}</div>
         </div>
 
+        <div class="hidden md:block">
         <x-table :headers="$headers" :rows="$customers" with-pagination striped class="[&_th]:!bg-base-200/70 [&_th]:!font-semibold [&_td]:align-top
             [&_thead_th:last-child]:sticky [&_thead_th:last-child]:right-0 [&_thead_th:last-child]:z-20 [&_thead_th:last-child]:!bg-base-200
             [&_tbody_td:last-child]:sticky [&_tbody_td:last-child]:right-0 [&_tbody_td:last-child]:z-10 [&_tbody_td:last-child]:!bg-base-100
@@ -120,6 +162,7 @@
                 </div>
             </x-slot:empty>
         </x-table>
+        </div>
     </x-card>
     @else
     <x-alert class="alert-error mt-3" title="You do not have permission to view customers." />
@@ -175,7 +218,7 @@
                 <x-button label="Cancel" @click="$wire.modal = false" wire:loading.attr="disabled" wire:target="save, update" />
                 <x-button label="{{ $id ? 'Update' : 'Save' }}" type="submit" class="btn-primary" spinner="save"
                     wire:loading.attr="disabled" wire:target="save, update"
-                    x-bind:disabled="uploading" />
+                    x-bind:disabled="typeof uploading !== 'undefined' && uploading" />
             </x-slot:actions>
         </x-form>
         </div>
@@ -200,7 +243,7 @@
                 <x-button label="Cancel" @click="$wire.importmodal = false" wire:loading.attr="disabled" wire:target="saveexcelimport" />
                 <x-button label="Import" type="submit" class="btn-primary" spinner="saveexcelimport"
                     wire:loading.attr="disabled" wire:target="saveexcelimport"
-                    x-bind:disabled="uploading" />
+                    x-bind:disabled="typeof uploading !== 'undefined' && uploading" />
             </x-slot:actions>
         </x-form>
         </div>

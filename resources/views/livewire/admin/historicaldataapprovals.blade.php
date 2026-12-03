@@ -242,7 +242,7 @@
             <x-button label="Save & Resubmit for Review" icon="o-paper-airplane" class="btn-primary"
                 wire:click="saveDocumentsAndResubmit" spinner="saveDocumentsAndResubmit"
                 wire:loading.attr="disabled" wire:target="saveDocumentsAndResubmit"
-                x-bind:disabled="uploading" />
+                x-bind:disabled="typeof uploading !== 'undefined' && uploading" />
         </x-slot:actions>
         @endif
     </x-modal>

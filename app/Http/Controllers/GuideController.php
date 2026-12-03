@@ -14,6 +14,18 @@ class GuideController extends Controller
         return view('guide.practitioner');
     }
 
+    public function student()
+    {
+        return view('guide.student');
+    }
+
+    public function studentDownload()
+    {
+        $filename = strtolower(preg_replace('/[^A-Za-z0-9]+/', '-', config('app.name'))).'-student-guide.pdf';
+
+        return Pdf::loadView('guide.student-pdf')->setPaper('a4')->download($filename);
+    }
+
     public function download()
     {
         $filename = strtolower(preg_replace('/[^A-Za-z0-9]+/', '-', config('app.name'))).'-practitioner-guide.pdf';

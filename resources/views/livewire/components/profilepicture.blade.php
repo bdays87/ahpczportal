@@ -15,12 +15,12 @@
         </button>
     </div>
 
-    <!-- Upload Modal -->
+    <!-- Upload Modal: the upload state wraps the whole window, buttons included -->
+    <div x-data="{ uploading: false }"
+         x-on:livewire-upload-start="uploading = true"
+         x-on:livewire-upload-finish="uploading = false"
+         x-on:livewire-upload-error="uploading = false">
     <x-modal wire:model="uploadModal" title="Upload Profile Picture" box-class="max-w-md">
-        <div x-data="{ uploading: false }"
-             x-on:livewire-upload-start="uploading = true"
-             x-on:livewire-upload-finish="uploading = false"
-             x-on:livewire-upload-error="uploading = false">
         <div class="space-y-4">
             @if($profile)
             <div class="flex justify-center">
@@ -49,8 +49,8 @@
                 wire:loading.attr="disabled" wire:target="uploadProfile"
                 x-bind:disabled="uploading || {{ $profile ? 'false' : 'true' }}" />
         </x-slot:actions>
-        </div>
     </x-modal>
+    </div>
     @endif
 </div>
 

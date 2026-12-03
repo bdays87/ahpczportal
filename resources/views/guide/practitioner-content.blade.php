@@ -15,6 +15,9 @@
     .guide h3 { font-size: 16px; margin: 20px 0 6px; color: #0369a1; }
     .guide p { margin: 8px 0; }
     .guide ul, .guide ol { margin: 8px 0 8px 22px; padding: 0; }
+    .guide ul { list-style: disc; }
+    .guide ol { list-style: decimal; }
+    .guide li ul { list-style: circle; }
     .guide li { margin: 4px 0; }
     .guide .note { border-left: 4px solid #0ea5e9; background: #f0f9ff; padding: 10px 14px; margin: 14px 0; }
     .guide .warn { border-left: 4px solid #f59e0b; background: #fffbeb; padding: 10px 14px; margin: 14px 0; }

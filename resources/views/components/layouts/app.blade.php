@@ -41,7 +41,7 @@
             <livewire:components.sidebar />
         </x-slot:sidebar>
         @else
-        <x-slot:sidebar drawer="main-drawer" collapsible class="{{ config('app.color') }} text-gray-500 border border-r-gray-200">
+        <x-slot:sidebar drawer="main-drawer" collapsible class="bg-base-200 border-r border-base-300">
             <livewire:components.defaultsidebar />
         </x-slot:sidebar>
         @endif

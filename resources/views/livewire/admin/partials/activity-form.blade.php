@@ -144,5 +144,5 @@
         class="btn-primary"
         spinner="save"
         wire:loading.attr="disabled" wire:target="save"
-        x-bind:disabled="uploading" />
+        x-bind:disabled="typeof uploading !== 'undefined' && uploading" />
 </x-slot:actions>

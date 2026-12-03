@@ -196,6 +196,26 @@ class SageSyncStatus extends Component
         ];
     }
 
+    /** Whether paid invoices have a Sage item, from the portal's Sage items page or the connector's own default. */
+    private function itemCheck(bool $connectorDefault): array
+    {
+        $service = app(\App\Services\SageItems::class);
+        $waiting = Invoice::where('status', 'PAID')->where(fn ($q) => $q->whereNull('sage_sync_status')->orWhereIn('sage_sync_status', ['PENDING', 'FAILED']))
+            ->orderByDesc('id')->limit(200)->get();
+        $missing = $waiting->filter(fn ($i) => ! $service->resolve($i)['matched'])->count();
+
+        if ($missing === 0 && (\App\Models\SageItemCode::count() > 0 || $connectorDefault)) {
+            return ['ok', 'Sage items are set for the paid invoices waiting.'];
+        }
+        if ($missing > 0 && $connectorDefault) {
+            return ['warning', $missing.' paid invoice(s) have no item on the Sage items page; the connector\'s default item will be used.'];
+        }
+
+        return ['problem', $missing > 0
+            ? $missing.' paid invoice(s) have no Sage item. Set them on Finance > Sage items.'
+            : 'No Sage item is set for invoices. Set them on Finance > Sage items.'];
+    }
+
     /** The checklist read before a demonstration: each line is ok, warning or problem, in plain words. */
     private function readiness(?array $report, array $codes): array
     {
@@ -210,9 +230,7 @@ class SageSyncStatus extends Component
             $report['sageProblem']
                 ? ['problem', 'Sage is not answering. '.$report['sageProblem']]
                 : ['ok', 'Sage is answering.'],
-            $report['itemCode']
-                ? ['ok', 'The Sage item for invoices is set.']
-                : ['problem', 'No Sage item is set for invoices, so invoices are likely to be rejected. Ask IT to set it.'],
+            $this->itemCheck($report['itemCode']),
         ];
 
         if ($codes) {

@@ -42,7 +42,7 @@
             height: 110mm;
             margin-top: -55mm;
             margin-left: -55mm;
-            opacity: 0.08;
+            opacity: 0.16;
             z-index: 0;
         }
 
@@ -203,7 +203,7 @@
         </div>
 
         <div class="council-name">
-            MEDICAL LABORATORY CLINICAL SCIENTISTS COUNCIL ZIMBABWE
+            MEDICAL LABORATORY AND CLINICAL SCIENTISTS COUNCIL OF ZIMBABWE
         </div>
 
         <div class="contact-info">
