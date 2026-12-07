@@ -37,11 +37,9 @@ class Sageitemcodes extends Component
         $this->load();
     }
 
-    public static function allowed(): bool
+    public static function allowed(string $ability = 'access'): bool
     {
-        $user = auth()->user();
-
-        return $user !== null && ($user->can('finance.access') || $user->can('datamanagement.modify'));
+        return (bool) auth()->user()?->can('sageitems.'.$ability);
     }
 
     private function key(string $kind, ?int $service = null): string
@@ -65,7 +63,7 @@ class Sageitemcodes extends Component
     /** Save the code for a fee type (or service); an empty code removes it. */
     public function save(string $kind, ?int $service = null)
     {
-        abort_unless(self::allowed(), 403);
+        abort_unless(self::allowed('modify'), 403);
         abort_unless(isset(SageItems::KINDS[$kind]) || $kind === 'service', 404);
 
         $key = $this->key($kind, $service);
@@ -85,7 +83,7 @@ class Sageitemcodes extends Component
 
     public function addOverride()
     {
-        abort_unless(self::allowed(), 403);
+        abort_unless(self::allowed('modify'), 403);
         $this->validate([
             'overrideKind' => 'required|in:'.implode(',', SageItems::BY_PROFESSION),
             'overrideProfession' => 'required|exists:professions,id',
@@ -102,7 +100,7 @@ class Sageitemcodes extends Component
 
     public function removeOverride($id)
     {
-        abort_unless(self::allowed(), 403);
+        abort_unless(self::allowed('modify'), 403);
         SageItemCode::whereKey($id)->whereNotNull('profession_id')->delete();
         $this->success('Removed.');
     }
