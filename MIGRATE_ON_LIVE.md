@@ -149,3 +149,10 @@ Give the right roles `certificatesettings.access` / `certificatesettings.modify`
     php artisan view:clear
 
 The Excel conditions import needs the new phpoffice/phpspreadsheet package, so run composer install on live.
+
+## Sage items menu and permissions
+
+```
+php artisan migrate --force --path=database/migrations/2026_12_07_000003_sageitems_submodule_permissions.php
+php artisan permission:cache-reset
+```
