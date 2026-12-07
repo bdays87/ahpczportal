@@ -275,20 +275,20 @@
                                         required 
                                     />
                                     <x-input 
-                                    label="Last Renewal Year" 
+                                    label="Last Subscription Year" 
                                     wire:model.live="historicalProfessions.{{ $index }}.last_renewal_year" 
                                     type="number" 
                                     placeholder="e.g., 2023"
                                 />
                                 <x-input 
-                                    label="Last Renewal Expire Date" 
+                                    label="Last Subscription Expire Date" 
                                     wire:model="historicalProfessions.{{ $index }}.last_renewal_expire_date" 
                                     type="date" 
                                     readonly
-                                    hint="Automatically calculated as December 31st of the renewal year"
+                                    hint="Automatically calculated as December 31st of the subscription year"
                                 />
                                     <x-input 
-                                        label="Last Renewal Practising Certificate Number" 
+                                        label="Last Subscription Practising Certificate Number" 
                                         wire:model="historicalProfessions.{{ $index }}.practising_certificate_number" 
                                         required 
                                     />
@@ -303,7 +303,7 @@
                                     />
                                
                                     <x-input 
-                                        label="Total CDP Points on Last Renewal Year" 
+                                        label="Total CDP Points on Last Subscription Year" 
                                         wire:model="historicalProfessions.{{ $index }}.last_renewal_year_cdp_points" 
                                         type="number" 
                                         placeholder="e.g., 50"

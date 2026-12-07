@@ -88,7 +88,7 @@
             <x-tab name="customerapplications-tab" label="Customer applications" icon="o-arrow-up-tray">
                 <livewire:admin.components.customerapplicationimports />
             </x-tab>
-            <x-tab name="customerrenewalpoints-tab" label="Customer renewal points" icon="o-arrow-up-tray">
+            <x-tab name="customerrenewalpoints-tab" label="Customer subscription points" icon="o-arrow-up-tray">
                 <livewire:admin.components.customercdpimports />
             </x-tab>
             <x-tab name="institutions-tab" label="Institutions" icon="o-building-office-2">

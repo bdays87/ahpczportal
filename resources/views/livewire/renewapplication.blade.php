@@ -3,7 +3,7 @@
 
     <x-stepnav :customer="$application->customerprofession?->customer" />
 
-    <x-card title="Renew Application" subtitle="Renew your application for the year {{ $application->year }}" separator class="mt-5 border-2 border-gray-200">
+    <x-card title="Subscription Application" subtitle="Your subscription for the year {{ $application->year }}" separator class="mt-5 border-2 border-gray-200">
     <!-- Required documents -->
     @php
     $countuploaded = 0;
@@ -53,7 +53,7 @@
      @php $cpdcheck = \App\Services\CpdRequirement::check($application->customerprofession_id, $application->year); @endphp
      <x-alert icon="{{ $cpdcheck['met'] ? 'o-check-circle' : 'o-exclamation-triangle' }}" class="{{ $cpdcheck['met'] ? 'alert-success' : 'alert-warning' }} mt-5"
         title="CPD points: {{ rtrim(rtrim(number_format($cpdcheck['points'], 1), '0'), '.') }} of {{ $cpdcheck['required'] }} required"
-        description="{{ $cpdcheck['met'] ? 'You have enough assessed CPD points with evidence.' : 'Your renewal cannot be approved until you have submitted evidence of at least '.$cpdcheck['required'].' CPD points under My CPD, and they have been assessed. Points from '.($application->year - 1).' and '.$application->year.' count.' }}" />
+        description="{{ $cpdcheck['met'] ? 'You have enough assessed CPD points with evidence.' : 'Your subscription cannot be approved until you have submitted evidence of at least '.$cpdcheck['required'].' CPD points under My CPD, and they have been assessed. Points from '.($application->year - 1).' and '.$application->year.' count.' }}" />
      @endif
 
      @if($application->status == 'REJECTED')

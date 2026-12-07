@@ -238,7 +238,7 @@ class SageSyncStatus extends Component
         } elseif ($report['lookbackDays'] > 31) {
             $checks[] = ['problem', 'Old records from the last '.$report['lookbackDays'].' days are being sent to Sage. Ask IT to lower this now.'];
         } else {
-            $checks[] = ['ok', 'New and renewing practitioners are sent automatically (records from the last '.$report['lookbackDays'].' day(s)).'];
+            $checks[] = ['ok', 'New and subscribing practitioners are sent automatically (records from the last '.$report['lookbackDays'].' day(s)).'];
         }
 
         return $checks;

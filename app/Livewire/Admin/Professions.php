@@ -9,11 +9,18 @@ use App\Interfaces\iregistertypeInterface;
 use App\Interfaces\itireInterface;
 use Illuminate\Support\Collection;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Mary\Traits\Toast;
 
 class Professions extends Component
 {
-    use Toast;
+    use Toast, WithFileUploads;
+
+    public $importconditionsmodal = false;
+
+    public $conditionsfile;
+
+    public $conditionsresult = null;
     public $search;
     public $tire_id;
     public $filtertire_id;
@@ -316,6 +323,41 @@ class Professions extends Component
             ['key' => 'actions', 'label' => ''],
         ];
     }
+    /**
+     * Excel template: every profession x register, with conditions captured so far.
+     */
+    public function downloadConditionsTemplate()
+    {
+        abort_unless(auth()->user()?->can('professions.modify'), 403);
+        $path = \App\Support\ProfessionConditionSheet::template();
+
+        return response()->download($path, 'profession_conditions_'.date('Y-m-d').'.xlsx')->deleteFileAfterSend(true);
+    }
+
+    public function importConditions()
+    {
+        abort_unless(auth()->user()?->can('professions.modify'), 403);
+        $this->validate(['conditionsfile' => 'required|file|mimes:xlsx,xls,csv,txt|max:10240']);
+
+        // Copy to a local temp file: the upload may live on another disk.
+        $path = tempnam(sys_get_temp_dir(), 'condimport').'.'.strtolower($this->conditionsfile->getClientOriginalExtension());
+        file_put_contents($path, $this->conditionsfile->get());
+
+        try {
+            $this->conditionsresult = \App\Support\ProfessionConditionSheet::import($path);
+        } catch (\Throwable $e) {
+            $this->conditionsresult = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'skipped' => 0, 'errors' => ['Could not read the file: '.$e->getMessage()]];
+        } finally {
+            @unlink($path);
+        }
+
+        $r = $this->conditionsresult;
+        $this->reset('conditionsfile');
+        if ($r['created'] + $r['updated'] > 0) {
+            $this->success($r['created'].' condition(s) added, '.$r['updated'].' updated.');
+        }
+    }
+
     public function render()
     {
         return view('livewire.admin.professions', [

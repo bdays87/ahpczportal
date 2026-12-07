@@ -140,3 +140,12 @@ Optional .env settings: CERTIFICATE_COUNCIL_RELEASE=true, CPD_MINIMUM_POINTS=25.
     php artisan view:clear
 
 Give the right roles `certificatesettings.access` / `certificatesettings.modify` (Settings > Certificate downloads) and keep `councilrelease.*` for the Council. Set the free downloads, reprint fees and currency on that page. Optionally add a Sage item for "Certificate reprint" on the Sage items page.
+
+## Subscription wording, conditions import, condition correction
+
+    composer install --no-dev
+    php artisan migrate --path=database/migrations/2026_12_07_000001_rename_renewal_to_subscription.php --force
+    php artisan migrate --path=database/migrations/2026_12_07_000002_certificate_condition_override.php --force
+    php artisan view:clear
+
+The Excel conditions import needs the new phpoffice/phpspreadsheet package, so run composer install on live.

@@ -1,12 +1,12 @@
 <div>
-    <x-modal wire:model="showModal" title="Select Renewal Type" class="backdrop-blur">
+    <x-modal wire:model="showModal" title="Select Subscription Type" class="backdrop-blur">
         <div class="space-y-6">
             <div class="text-center">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                    Choose Renewal Type
+                    Choose Subscription Type
                 </h3>
                 <p class="text-sm text-gray-600 dark:text-gray-400">
-                    Select the type of renewal process you want to proceed with
+                    Select the type of subscription process you want to proceed with
                 </p>
             </div>
 

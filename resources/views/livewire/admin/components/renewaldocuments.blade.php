@@ -1,6 +1,6 @@
 <div>
     @can('renewalconfiguration.access')
-    <x-card title="Renewal Documents" separator class="mt-5 border-2 border-gray-200">
+    <x-card title="Subscription Documents" separator class="mt-5 border-2 border-gray-200">
         <x-slot:menu>
             @can('renewalconfiguration.modify')
             <x-button label="New" responsive icon="o-plus" class="btn-outline" @click="$wire.modal = true" />
@@ -18,15 +18,15 @@
             @endcan
             @endscope
             <x-slot:empty>
-                <x-alert class="alert-error" title="No renewal documents found." />
+                <x-alert class="alert-error" title="No subscription documents found." />
             </x-slot:empty>
         </x-table>
     </x-card>
     @else
-    <x-alert class="alert-error mt-3" title="You do not have permission to view renewal documents." />
+    <x-alert class="alert-error mt-3" title="You do not have permission to view subscription documents." />
     @endcan
 
-    <x-modal wire:model="modal" title="{{ $id ? 'Edit Renewal Document' : 'New Renewal Document' }}">
+    <x-modal wire:model="modal" title="{{ $id ? 'Edit Subscription Document' : 'New Subscription Document' }}">
         <x-form wire:submit="{{ $id ? 'update' : 'save' }}">
             <div class="grid grid-cols-2 gap-2">
                 <x-select label="Tire" wire:model="tire_id" :options="$tirelist" option-label="name" option-value="id" placeholder="Select Tire" />

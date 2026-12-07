@@ -144,7 +144,7 @@ class Renewaldocuments extends Component
             ['key' => 'tire.name', 'label' => 'Tire'],
             ['key' => 'registertype.name', 'label' => 'Register Type'],
             ['key' => 'document.name', 'label' => 'Document'],
-            ['key' => 'applicationtype.name', 'label' => 'Type'],
+            ['key' => 'applicationtype.label', 'label' => 'Type'],
             ['key' => 'action', 'label' => ''],
         ];
     }

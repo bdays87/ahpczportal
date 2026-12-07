@@ -212,7 +212,7 @@
                         </td>
                         <td>
                             <x-badge
-                                value="{{ $application->applicationtype->name ?? 'N/A' }}"
+                                value="{{ $application->applicationtype->label ?? 'N/A' }}"
                                 class="badge-primary badge-sm"
                             />
                         </td>

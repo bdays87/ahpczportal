@@ -4,7 +4,7 @@
 
     <x-card title="Sage items" subtitle="The Sage item each fee is invoiced under. It must already exist in Sage as a service item. Change it here at any time; nothing needs editing on the Sage server." separator class="mt-5 border border-base-300">
         <x-alert class="alert-info text-sm mb-4" icon="o-information-circle"
-            title="How a code is chosen: the most specific one wins. Renewal for a profession, then Renewal, then Everything else. Leave a row empty to fall back to the next one. IT can also set item codes in the connector settings file; a code set here wins unless IT has set PortalCodesFirst to false." />
+            title="How a code is chosen: the most specific one wins. Subscription for a profession, then Subscription, then Everything else. Leave a row empty to fall back to the next one. IT can also set item codes in the connector settings file; a code set here wins unless IT has set PortalCodesFirst to false." />
 
         @php
             $row = function (string $title, string $kind, ?int $service = null) {

@@ -40,7 +40,7 @@ class Renewalapprovals extends Component
                 'link' => route('dashboard'),
             ],
             [
-                'label' => 'Renewal Approvals'
+                'label' => 'Subscription Approvals'
             ],
         ];
         $this->year = date('Y');

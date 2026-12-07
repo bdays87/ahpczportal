@@ -29,13 +29,13 @@
 
     <x-modal wire:model="modal" title="{{ $id ? 'Edit Penalty Period' : 'New Penalty Period' }}">
         <x-form wire:submit="save">
-            <x-input label="Name" wire:model="name" placeholder="e.g. Normal Renewal Period" />
+            <x-input label="Name" wire:model="name" placeholder="e.g. Normal Subscription Period" />
 
             <div class="grid grid-cols-2 gap-3">
                 <x-input label="Start Date" wire:model="start_date" type="date"
-                    hint="Normal renewal starts 1 Jan" />
+                    hint="Normal subscription starts 1 Jan" />
                 <x-input label="End Date" wire:model="end_date" type="date"
-                    hint="Normal renewal ends 30 Jun" />
+                    hint="Normal subscription ends 30 Jun" />
             </div>
 
             <x-select label="Status" wire:model="status"

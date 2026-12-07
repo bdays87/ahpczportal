@@ -127,7 +127,7 @@ class Revenue extends Component
         return [
             ['id' => 'REGISTRATION', 'name' => 'Registration'],
             ['id' => 'APPLICATION', 'name' => 'Application'],
-            ['id' => 'RENEWAL', 'name' => 'Renewal'],
+            ['id' => 'RENEWAL', 'name' => 'Subscription'],
             ['id' => 'CASH', 'name' => 'Cash'],
             ['id' => 'EFT', 'name' => 'EFT'],
             ['id' => 'MOBILE', 'name' => 'Mobile Money'],

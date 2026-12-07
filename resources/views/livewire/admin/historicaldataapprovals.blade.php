@@ -105,7 +105,7 @@
                                 <dl class="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-3 text-sm">
                                     @foreach(['Registration year' => $profession->registrationyear, 'Practising certificate' => $profession->practisingcertificatenumber,
                                         'Register type' => $profession->registertype->name ?? null, 'Tier' => $profession->tire->name ?? null,
-                                        'Last renewal' => $profession->last_renewal_year,
+                                        'Last subscription' => $profession->last_renewal_year,
                                         'Valid until' => $profession->last_renewal_expire_date ? $profession->last_renewal_expire_date->format('d M Y') : null,
                                         'CDP points' => $profession->last_renewal_year_cdp_points] as $label => $value)
                                         <div>

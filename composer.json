@@ -17,6 +17,7 @@
         "livewire/livewire": "^3.6",
         "livewire/volt": "^1.7",
         "paynow/php-sdk": "^1.0",
+        "phpoffice/phpspreadsheet": "^5.12",
         "robsontenorio/mary": "^2.4",
         "sendgrid/sendgrid": "~7.0",
         "simplesoftwareio/simple-qrcode": "*",

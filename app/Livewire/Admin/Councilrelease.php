@@ -15,6 +15,16 @@ class Councilrelease extends Component
 
     public $search = '';
 
+    public bool $conditionmodal = false;
+
+    public $condition_id = null;
+
+    public $condition_for = '';
+
+    public $condition_text = '';
+
+    public $condition_standard = '';
+
     public $breadcrumbs = [];
 
     public function mount()
@@ -48,6 +58,48 @@ class Councilrelease extends Component
         }
         $certificate->update(['council_released_at' => now(), 'council_released_by' => auth()->id()]);
         $this->success('Released. The practitioner can now download the certificate.');
+    }
+
+    public function opencondition($id)
+    {
+        if (! auth()->user()?->can('councilrelease.approve')) {
+            $this->error('Only the Council can change the condition.');
+
+            return;
+        }
+        $application = Customerapplication::with('customerprofession.customer', 'customerprofession.profession.conditions')->where('status', 'APPROVED')->find($id);
+        if (! $application) {
+            $this->error('This certificate was not found.');
+
+            return;
+        }
+        $standard = $application->customerprofession?->profession?->conditions->where('customertype_id', $application->customerprofession->customertype_id)->first()?->condition;
+        $this->condition_id = $application->id;
+        $this->condition_for = trim($application->customerprofession?->customer?->name.' '.$application->customerprofession?->customer?->surname).' - '.$application->customerprofession?->profession?->name;
+        $this->condition_standard = (string) $standard;
+        $this->condition_text = $application->conditiontext;
+        $this->conditionmodal = true;
+    }
+
+    public function savecondition()
+    {
+        if (! auth()->user()?->can('councilrelease.approve')) {
+            $this->error('Only the Council can change the condition.');
+
+            return;
+        }
+        $this->validate(['condition_text' => 'nullable|string|max:1000']);
+        $application = Customerapplication::where('status', 'APPROVED')->find($this->condition_id);
+        if (! $application) {
+            $this->error('This certificate was not found.');
+
+            return;
+        }
+        $text = trim((string) $this->condition_text);
+        // Writing the standard condition again just removes the correction
+        $application->update(['condition_override' => ($text === '' || $text === trim($this->condition_standard)) ? null : $text]);
+        $this->conditionmodal = false;
+        $this->success('Condition saved. Use View to check the certificate.');
     }
 
     public function releaseall()

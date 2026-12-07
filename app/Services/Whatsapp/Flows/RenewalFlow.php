@@ -38,7 +38,7 @@ class RenewalFlow
         $eligible = Customerprofession::with('profession')->where('customer_id', $customer->id)->where('status', 'APPROVED')->orderBy('id')->get();
 
         if ($eligible->isEmpty()) {
-            $this->wa->sendText($phone, 'You do not have an approved profession to renew yet. Send *applications* to see where your application is.');
+            $this->wa->sendText($phone, 'You do not have an approved profession to pay a subscription for yet. Send *applications* to see where your application is.');
 
             return;
         }
@@ -52,7 +52,7 @@ class RenewalFlow
         }
 
         $session->data = ['step' => 'prof'];
-        $this->wa->sendList($phone, 'Which profession do you want to renew?', 'Choose', $eligible->map(fn ($cp) => [
+        $this->wa->sendList($phone, 'Which profession is the subscription for?', 'Choose', $eligible->map(fn ($cp) => [
             'id' => 'ren_p_'.$cp->id,
             'title' => mb_substr($cp->profession->name ?? 'Profession', 0, 24),
             'description' => $cp->registrationnumber ?: 'Number not issued yet',
@@ -129,7 +129,7 @@ class RenewalFlow
 
         if ($open->isEmpty()) {
             $this->reset($session);
-            $this->wa->sendText($phone, 'Renewal is not open right now. Please try again when the renewal period opens. Send *menu* for other options.');
+            $this->wa->sendText($phone, 'Subscription is not open right now. Please try again when the subscription period opens. Send *menu* for other options.');
 
             return;
         }
@@ -143,7 +143,7 @@ class RenewalFlow
             return;
         }
 
-        $this->wa->sendList($phone, 'Which renewal period?', 'Choose period', $open->map(fn ($s) => ['id' => 'ren_y_'.$s->year, 'title' => (string) $s->year])->all());
+        $this->wa->sendList($phone, 'Which subscription period?', 'Choose period', $open->map(fn ($s) => ['id' => 'ren_y_'.$s->year, 'title' => (string) $s->year])->all());
     }
 
     private function chooseYear(string $phone, Customer $customer, WhatsappSession $session, int $year): void
@@ -152,7 +152,7 @@ class RenewalFlow
         $open = $this->sessions->getopenrenewalsessions();
         if (! $cp || ! $open->contains(fn ($s) => (int) $s->year === $year)) {
             $this->reset($session);
-            $this->wa->sendText($phone, 'That renewal period is not open. Send *renew* to start again.');
+            $this->wa->sendText($phone, 'That subscription period is not open. Send *subscription* to start again.');
 
             return;
         }
@@ -161,7 +161,7 @@ class RenewalFlow
         if ($existing) {
             if ($existing->status === 'APPROVED') {
                 $this->reset($session);
-                $this->wa->sendText($phone, "Your {$year} renewal is already approved. Send *certificates* to download your practising certificate.");
+                $this->wa->sendText($phone, "Your {$year} subscription is already approved. Send *certificates* to download your practising certificate.");
 
                 return;
             }
@@ -219,7 +219,7 @@ class RenewalFlow
 
         if (($response['status'] ?? '') !== 'success') {
             $this->reset($session);
-            $this->wa->sendText($phone, 'We could not start the renewal: '.($response['message'] ?? 'unknown error'));
+            $this->wa->sendText($phone, 'We could not start the subscription: '.($response['message'] ?? 'unknown error'));
 
             return;
         }
@@ -344,7 +344,7 @@ class RenewalFlow
             ->whereNotIn('status', ['APPROVED', 'REJECTED'])->orderByDesc('id')->limit(3)->get();
 
         if ($apps->isEmpty() && $registrations->isEmpty()) {
-            $this->wa->sendText($phone, 'You have no applications yet. Send *renew* to start a renewal, or *register* to start a new registration.');
+            $this->wa->sendText($phone, 'You have no applications yet. Send *subscription* to start a subscription, or *register* to start a new registration.');
 
             return;
         }

@@ -187,6 +187,7 @@ Route::group([
     Route::get('/mysignins', \App\Livewire\Admin\Loginhistories::class)->name('mysignins.index');
     Route::get('/sageitems', \App\Livewire\Admin\Sageitemcodes::class)->name('sageitems.index');
     Route::get('/councilrelease', \App\Livewire\Admin\Councilrelease::class)->name('councilrelease.index');
+    Route::get('/councilrelease/preview/{type}/{id}', [\App\Http\Controllers\CertificatePreviewController::class, 'show'])->whereIn('type', ['registration', 'practising'])->name('councilrelease.preview');
     Route::get('/certificatesettings', \App\Livewire\Admin\Certificatesettings::class)->name('certificatesettings.index');
     Route::get('/financeaudit', \App\Livewire\Admin\Financeaudit::class)->name('financeaudit.index');
     Route::get('/financeaudit/download/{format}', [\App\Http\Controllers\FinanceDocumentController::class, 'financeAudit'])->whereIn('format', ['pdf', 'csv'])->name('financeaudit.download');

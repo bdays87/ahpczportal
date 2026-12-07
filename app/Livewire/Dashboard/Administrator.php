@@ -93,7 +93,7 @@ class Administrator extends Component
             fn () => Customerprofession::where('status', 'AWAITING_REG')->where('year', $year)->count());
         $add($user->can('applications.access'), 'applicationapprovals.index', 'Applications to approve', 'o-document-check',
             fn () => Customerprofession::where('status', 'AWAITING_APP')->where('year', $year)->count());
-        $add($user->can('renewalapprovals.access'), 'renewalapprovals.index', 'Renewals to approve', 'o-arrow-path',
+        $add($user->can('renewalapprovals.access'), 'renewalapprovals.index', 'Subscriptions to approve', 'o-arrow-path',
             fn () => Customerapplication::where('status', 'AWAITING')->where('applicationtype_id', '!=', 1)->where('year', $year)->count());
         $add($user->can('councilrelease.access'), 'councilrelease.index', 'Certificates waiting for Council approval to download', 'o-shield-check',
             fn () => \App\Livewire\Admin\Councilrelease::waiting());

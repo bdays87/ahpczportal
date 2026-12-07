@@ -36,6 +36,12 @@ class Personaldetails extends Component
 
     public $edit_regnumber;
 
+    public $edit_profession_id;
+
+    public $edit_registertype_id;
+
+    public $edit_registrationdate;
+
     /** Open the correction window for one profession's registration number. */
     public function openregnumber($customerprofession_id)
     {
@@ -44,7 +50,7 @@ class Personaldetails extends Component
 
             return;
         }
-        $profession = $this->customer->customerprofessions()->with('profession')->find($customerprofession_id);
+        $profession = $this->customer->customerprofessions()->with('profession', 'registration')->find($customerprofession_id);
         if (! $profession) {
             $this->error('Profession not found for this customer.');
 
@@ -54,30 +60,72 @@ class Personaldetails extends Component
         $this->regnumber_profession_id = $profession->id;
         $this->regnumber_profession_name = $profession->profession->name ?? '';
         $this->edit_regnumber = $profession->registrationnumber;
+        $this->edit_profession_id = $profession->profession_id;
+        $this->edit_registertype_id = $profession->registertype_id;
+        $this->edit_registrationdate = $profession->registration?->registrationdate?->format('Y-m-d');
         $this->regnumbermodal = true;
     }
 
+    /** Correct a profession's register, profession, registration number and registration date. */
     public function saveregnumber(icustomerprofessionInterface $professions)
     {
         if (! Auth::user()->can('customers.modify') || ! $this->customer->customerprofessions()->whereKey($this->regnumber_profession_id)->exists()) {
-            $this->error('You cannot change this registration number.');
+            $this->error('You cannot change these details.');
 
             return;
         }
-        $this->validate(['edit_regnumber' => 'required|string|max:100'], ['edit_regnumber.required' => 'Please enter the registration number.']);
+        $this->validate([
+            'edit_profession_id' => 'required|exists:professions,id',
+            'edit_registertype_id' => 'required|exists:registertypes,id',
+            'edit_regnumber' => 'nullable|string|max:100',
+            'edit_registrationdate' => 'nullable|date',
+        ], [
+            'edit_profession_id.required' => 'Please choose the profession.',
+            'edit_registertype_id.required' => 'Please choose the register.',
+        ]);
 
-        $response = $professions->updateregnumber($this->regnumber_profession_id, $this->edit_regnumber);
-        if ($response['status'] !== 'success') {
-            $this->addError('edit_regnumber', $response['message']);
+        $profession = $this->customer->customerprofessions()->with('registration')->find($this->regnumber_profession_id);
+        $newnumber = trim((string) $this->edit_regnumber);
 
-            return;
+        // The number first: it is the one change that can be refused (already used by someone else)
+        if ($newnumber !== '' && $newnumber !== (string) $profession->registrationnumber) {
+            $response = $professions->updateregnumber($profession->id, $newnumber);
+            if ($response['status'] !== 'success') {
+                $this->addError('edit_regnumber', $response['message']);
+
+                return;
+            }
         }
+
+        $changes = ['registertype_id' => $this->edit_registertype_id];
+        if ((int) $this->edit_profession_id !== (int) $profession->profession_id) {
+            $changes['profession_id'] = $this->edit_profession_id;
+            // The tier belongs to the profession: keep it only if the new profession offers it
+            $offered = \App\Models\ProfessionTire::where('profession_id', $this->edit_profession_id)->pluck('tire_id');
+            if (! $offered->contains($profession->tire_id)) {
+                $changes['tire_id'] = $offered->first();
+            }
+        }
+        $profession->update($changes);
+
+        if ($this->edit_registrationdate && $profession->registration) {
+            $profession->registration->update(['registrationdate' => $this->edit_registrationdate]);
+        }
+
+        Log::info('Registration details corrected', ['customer_id' => $this->customer->id, 'customerprofession_id' => $profession->id, 'by' => Auth::id(), 'changes' => $changes]);
 
         $this->customer->refresh();
         $this->regnumbermodal = false;
-        $this->success($response['message']);
+        $this->success('Registration details saved.');
     }
 
+    public function render()
+    {
+        return view('livewire.admin.components.personaldetails', [
+            'allprofessions' => \App\Models\Profession::orderBy('name')->get(['id', 'name']),
+            'allregistertypes' => \App\Models\Registertype::orderBy('name')->get(['id', 'name']),
+        ]);
+    }
     public function mount($customer)
     {
         $this->customer = $customer;
@@ -139,8 +187,4 @@ class Personaldetails extends Component
         $this->dispatch('$refresh');
     }
 
-    public function render()
-    {
-        return view('livewire.admin.components.personaldetails');
-    }
 }

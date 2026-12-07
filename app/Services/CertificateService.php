@@ -21,15 +21,18 @@ class CertificateService
         'STATE  CERTIFIED BLOOD TRANSFUSION TECHNICIAN' => 'certificates.specialcertificates.scbttcertificate',
     ];
 
-    public function registrationPdf(Customerregistration $registration): string
+    /** $count false is a preview by the Council: it is not released yet and uses none of the practitioner's downloads. */
+    public function registrationPdf(Customerregistration $registration, bool $count = true): string
     {
         $registration->loadMissing('customerprofession.customer', 'customerprofession.profession');
         $customer = $registration->customerprofession->customer;
         $professionname = $registration->customerprofession->profession->name ?? '';
 
-        $check = CertificateAccess::download($registration, auth()->user());
-        if (! $check['ok']) {
-            throw new \RuntimeException($check['message']);
+        if ($count) {
+            $check = CertificateAccess::download($registration, auth()->user());
+            if (! $check['ok']) {
+                throw new \RuntimeException($check['message']);
+            }
         }
         $qr = CertificateQr::registration($registration);
 
@@ -42,15 +45,17 @@ class CertificateService
         return Pdf::loadView($view, ['qrcode' => $qr, 'data' => $registration])->output();
     }
 
-    public function practisingPdf(Customerapplication $application): string
+    public function practisingPdf(Customerapplication $application, bool $count = true): string
     {
         $application->loadMissing('customerprofession.customer', 'customerprofession.profession', 'customerprofession.registertype');
         $customer = $application->customerprofession->customer;
         $professionname = strtoupper($application->customerprofession->profession->name ?? '');
 
-        $check = CertificateAccess::download($application, auth()->user());
-        if (! $check['ok']) {
-            throw new \RuntimeException($check['message']);
+        if ($count) {
+            $check = CertificateAccess::download($application, auth()->user());
+            if (! $check['ok']) {
+                throw new \RuntimeException($check['message']);
+            }
         }
         $qr = CertificateQr::practising($application);
 

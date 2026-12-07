@@ -256,11 +256,15 @@
         <div class="conditions-block">
             <span class="conditions-title">Condition/s</span><br>
 
+           @if (filled($data->condition_override))
+           <p style="font-size: 12pt"><b>{!! nl2br(e($data->condition_override)) !!}</b></p>
+           @else
            <p style="font-size: 12pt"><b>To be employed only in a Registered HIV</b>
              Testing &amp; Counselling Site<br>
                 <span class="cf-conditions-text">(HTC) and not authorised to operate a laboratory testing service
                     independently</span>
         </p>
+           @endif
         </div><br>
         <div class="expiry-block">
             This certificate expires on<br><br/>

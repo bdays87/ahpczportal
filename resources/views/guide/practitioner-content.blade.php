@@ -32,7 +32,7 @@
 
 <div class="guide">
     <h1>Practitioner Guide</h1>
-    <p class="sub">{{ $council }} ({{ $short }}) online portal: how to create an account, register, renew, pay and download your certificates.</p>
+    <p class="sub">{{ $council }} ({{ $short }}) online portal: how to create an account, register, pay your subscription, pay and download your certificates.</p>
     <p class="sub">Portal address: <strong>{{ $portal }}</strong></p>
 
     <div class="toc">
@@ -42,7 +42,7 @@
             <li><a href="#account">Create your account and sign in</a></li>
             <li><a href="#first">Your first sign-in</a></li>
             <li><a href="#register">Register for a profession</a></li>
-            <li><a href="#renew">Renew or maintain your registration</a></li>
+            <li><a href="#renew">Subscription or maintenance of your registration</a></li>
             <li><a href="#pay">Pay your invoices</a></li>
             <li><a href="#certificates">Download and verify certificates</a></li>
             <li><a href="#cpd">CPD points and other services</a></li>
@@ -90,7 +90,7 @@
     <ol>
         <li><strong>"Do you have a valid registration certificate?"</strong>
             <ul>
-                <li><strong>Yes</strong>: enter your National ID. If your record is found you confirm your details. If it is not found (for example you were registered on paper), you enter your past registration details (registration number, year, practising certificate number, register, last renewal) and upload your registration and practising certificates. The Council checks them and approves them. You are told when it is done.</li>
+                <li><strong>Yes</strong>: enter your National ID. If your record is found you confirm your details. If it is not found (for example you were registered on paper), you enter your past registration details (registration number, year, practising certificate number, register, last subscription) and upload your registration and practising certificates. The Council checks them and approves them. You are told when it is done.</li>
                 <li><strong>No</strong>: fill in your personal details (name, date of birth, gender, marital status, ID, nationality, address, place of birth). A new registration number is created for you.</li>
             </ul>
         </li>
@@ -111,22 +111,22 @@
     <div class="warn">If the Council rejects a submission it tells you why. Correct the documents, replace the wrong ones and resubmit. You do not have to start again.</div>
     <p>Students register under the student option and also enter placement details.</p>
 
-    <h2 id="renew">5. Renew or maintain your registration</h2>
-    <p>Renewal is only possible while the <strong>renewal period</strong> is open. If it is closed, the portal says so.</p>
+    <h2 id="renew">5. Subscription or maintenance of your registration</h2>
+    <p>Subscription is only possible while the <strong>subscription period</strong> is open. If it is closed, the portal says so.</p>
     <ol>
-        <li>On your Dashboard, open your profession and choose <strong>Renew</strong>.</li>
-        <li>Choose the renewal period (the year) and the type:
+        <li>On your Dashboard, open your profession and choose <strong>Subscription</strong>.</li>
+        <li>Choose the subscription period (the year) and the type:
             <ul>
-                <li><strong>Renew</strong>: to get a valid practising certificate.</li>
+                <li><strong>Subscription</strong>: to get a valid practising certificate.</li>
                 <li><strong>Maintain</strong>: to stay on the maintenance register.</li>
             </ul>
         </li>
         <li>You need enough <strong>CPD points</strong>. If you do not have enough, the portal tells you your points and the minimum needed. Add activities (section 8) and try again.</li>
-        <li>Upload the renewal documents that are listed.</li>
-        <li>Pay the renewal invoice (section 6). The invoice shows the fee, and any late renewal charge or discount that applies to you.</li>
+        <li>Upload the subscription documents that are listed.</li>
+        <li>Pay the subscription invoice (section 6). The invoice shows the fee, and any late subscription charge or discount that applies to you.</li>
         <li>When the Council approves, download your new practising certificate.</li>
     </ol>
-    <p>If a renewal is rejected, the reason is shown. Fix the documents and choose <strong>Resubmit</strong>.</p>
+    <p>If a subscription is rejected, the reason is shown. Fix the documents and choose <strong>Resubmit</strong>.</p>
 
     <h2 id="pay">6. Pay your invoices</h2>
     <p>Each step that has a fee creates an <strong>invoice</strong> with its own number. You can pay in three ways:</p>
@@ -142,7 +142,7 @@
     <h2 id="certificates">7. Download and verify certificates</h2>
     <ul>
         <li><strong>Registration certificate</strong>: available once your registration is approved.</li>
-        <li><strong>Practising certificate</strong>: available once your renewal (or application) is approved. It shows its expiry date.</li>
+        <li><strong>Practising certificate</strong>: available once your subscription (or application) is approved. It shows its expiry date.</li>
     </ul>
     <p>To download, open your profession on the Dashboard and choose <strong>Certificates</strong>, then <strong>Download</strong> next to the certificate you need.</p>
     <p><strong>Anyone</strong> can check that a certificate is genuine without signing in: open <strong>{{ $portal }}/verifycertificate</strong> and enter the certificate number, or scan the QR code printed on the certificate.</p>
@@ -159,7 +159,7 @@
         <tr><td>Elections &amp; Voting</td><td>Council elections when they are open.</td></tr>
         <tr><td>Journals, Newsletters, Resources</td><td>Council publications and useful documents.</td></tr>
     </table>
-    <p>Your CPD points count towards the minimum you need to renew. Keep an eye on them during the year so you are ready when the renewal period opens.</p>
+    <p>Your CPD points count towards the minimum you need to pay your subscription. Keep an eye on them during the year so you are ready when the subscription period opens.</p>
 
     @if ($whatsappOn)
         <h2 id="whatsapp">9. Using WhatsApp instead</h2>
@@ -167,7 +167,7 @@
         <ul>
             <li><strong>New here?</strong> Tap <em>New registration</em>. The assistant asks for your details, confirms your email with a code, creates your account, and takes you through the profession, documents and qualification.</li>
             <li><strong>Already registered?</strong> Tap <em>I have a reg number</em>, send your registration number and reply with the code emailed to you.</li>
-            <li>Then use the menu: registration status, certificates (sent to you as PDF), wallet and invoices, renew, register a profession, your applications and CPD points.</li>
+            <li>Then use the menu: registration status, certificates (sent to you as PDF), wallet and invoices, subscription, register a profession, your applications and CPD points.</li>
             <li>Send your documents and deposit slips as a PDF or photo in the chat.</li>
             <li>You are messaged when something is approved or rejected.</li>
         </ul>
@@ -180,8 +180,8 @@
         <tr><td>"This record already has a login"</td><td>You already have an account. Use <strong>Login</strong>. If you forgot the password, use the reset link.</td></tr>
         <tr><td>I did not get the email</td><td>Check your spam or junk folder. Make sure the address was typed correctly. If it still does not arrive, contact us.</td></tr>
         <tr><td>My registration number was not found</td><td>Check it for typing mistakes, or search with your ID number instead. If you were registered before the portal, choose "Yes" at the registration question and give your past details.</td></tr>
-        <tr><td>"Renewal is not open"</td><td>The renewal period has not started or has ended. Try again when it opens.</td></tr>
-        <tr><td>Not enough CPD points to renew</td><td>The message shows your points and the minimum. Add CPD activities and try again.</td></tr>
+        <tr><td>"Subscription is not open"</td><td>The subscription period has not started or has ended. Try again when it opens.</td></tr>
+        <tr><td>Not enough CPD points for your subscription</td><td>The message shows your points and the minimum. Add CPD activities and try again.</td></tr>
         <tr><td>The file will not upload</td><td>Use a PDF, JPG or PNG under 10 MB. Scan or photograph the page clearly and try again.</td></tr>
         <tr><td>I paid but my invoice is still unpaid</td><td>Bank payments are checked by finance. Make sure you uploaded the deposit slip and submitted it for verification, and that the bank reference had your invoice number.</td></tr>
         <tr><td>My application was rejected</td><td>Open it, read the reason, replace the documents that were wrong and resubmit.</td></tr>

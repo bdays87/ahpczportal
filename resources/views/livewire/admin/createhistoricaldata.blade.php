@@ -135,8 +135,8 @@
                                 <x-input label="Registration number" wire:model="professions.{{ $index }}.registrationnumber" icon="o-hashtag" hint="The number they already hold" />
                                 <x-input label="Registration year" wire:model="professions.{{ $index }}.registrationyear" type="number" placeholder="e.g. 2015" />
                                 <x-input label="Practising certificate number" wire:model="professions.{{ $index }}.practisingcertificatenumber" />
-                                <x-input label="Last renewal year" wire:model.live="professions.{{ $index }}.last_renewal_year" type="number" placeholder="e.g. 2025" />
-                                <x-input label="Valid until" wire:model="professions.{{ $index }}.last_renewal_expire_date" type="date" readonly hint="31 December of the renewal year" />
+                                <x-input label="Last subscription year" wire:model.live="professions.{{ $index }}.last_renewal_year" type="number" placeholder="e.g. 2025" />
+                                <x-input label="Valid until" wire:model="professions.{{ $index }}.last_renewal_expire_date" type="date" readonly hint="31 December of the subscription year" />
                                 <x-input label="CDP points in that year" wire:model="professions.{{ $index }}.last_renewal_year_cdp_points" type="number" placeholder="e.g. 50" />
                             </div>
 

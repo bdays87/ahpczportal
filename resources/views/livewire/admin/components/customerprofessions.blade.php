@@ -73,7 +73,7 @@
 
                         <div class="rounded-lg border border-base-300 bg-base-200/60 p-3">
                             <p class="text-xs uppercase font-medium opacity-60 mb-1">Application Type</p>
-                            <p class="text-sm font-semibold">{{ $customerprofession?->applications?->last()?->applicationtype?->name ?? 'N/A' }}</p>
+                            <p class="text-sm font-semibold">{{ $customerprofession?->applications?->last()?->applicationtype?->label ?? 'N/A' }}</p>
                         </div>
 
                         <div class="rounded-lg border border-base-300 bg-base-200/60 p-3">
@@ -156,17 +156,17 @@
                             @else
                                 {{-- Show renew button if there are open sessions the practitioner hasn't renewed for --}}
                                 @if ($availableSessions->count() > 0)
-                                    <x-button icon="o-arrow-path" label="Renew Certificate" class="btn-sm btn-outline"
+                                    <x-button icon="o-arrow-path" label="Pay Subscription" class="btn-sm btn-outline"
                                         wire:click="renew({{ $customerprofession->id }})" spinner />
                                 @elseif($lastApp?->isExpired() && $openSessions->count() == 0)
-                                    <x-alert title="Renewal Window Closed" description="The renewal window is currently closed. Please check back during the open renewal period." icon="o-clock" class="alert-warning" />
+                                    <x-alert title="Subscription Window Closed" description="The subscription window is currently closed. Please check back during the open subscription period." icon="o-clock" class="alert-warning" />
                                 @endif
 
-                                {{-- Proceed with in-progress renewal application --}}
+                                {{-- Proceed with in-progress subscription application --}}
                                 @if ($customerprofession->applications->count() > 0)
                                     @php $pendingApp = $customerprofession->applications->where('status', 'PENDING')->last(); @endphp
                                     @if($pendingApp)
-                                        <x-button icon="o-arrow-right-circle" label="Proceed with Renewal"
+                                        <x-button icon="o-arrow-right-circle" label="Proceed with Subscription"
                                             class="btn-sm btn-outline"
                                             link="{{ route('customers.application.renewal', $pendingApp->uuid) }}"
                                             spinner />
@@ -368,7 +368,7 @@
                                     <p class="text-sm opacity-70">
                                         <span class="font-medium">Year:</span> {{ $application->year }}
                                     </p>
-                                    <x-badge value="{{ $application->applicationtype?->name ?? 'N/A' }}" class="badge-neutral" />
+                                    <x-badge value="{{ $application->applicationtype?->label ?? 'N/A' }}" class="badge-neutral" />
                                     @if ($application->isExpired())
                                         <x-badge value="EXPIRED" class="badge-error" />
                                     @else
@@ -406,8 +406,8 @@
             />
         </x-slot:actions>
     </x-modal>
-    {{-- Renewal Modal --}}
-    <x-modal wire:model="renewmodal" box-class="max-w-3xl" persistent title="Certificate Renewal">
+    {{-- Subscription Modal --}}
+    <x-modal wire:model="renewmodal" box-class="max-w-3xl" persistent title="Certificate Subscription">
         @if ($message)
             <x-alert class="alert-error mb-4" icon="o-exclamation-triangle" title="Error" :description="$message" />
         @endif
@@ -415,9 +415,9 @@
         <x-form wire:submit.prevent="proceedwithrenewal">
             <div class="space-y-5">
                 <x-select
-                    label="Select Renewal Period"
+                    label="Select Subscription Period"
                     wire:model="session_id"
-                    placeholder="Choose renewal period"
+                    placeholder="Choose subscription period"
                     :options="$openSessions"
                     option-label="year"
                     option-value="year"
@@ -425,7 +425,7 @@
                 />
 
                 <div>
-                    <h4 class="text-sm font-semibold mb-4">Select Renewal Type</h4>
+                    <h4 class="text-sm font-semibold mb-4">Select Subscription Type</h4>
                     <div class="space-y-3">
                         @foreach ($applicationtypes->where('name', '!=', 'NEW') as $type)
                             <div class="border-2 rounded-lg p-4 cursor-pointer transition-all
@@ -458,7 +458,7 @@
                         @click="$wire.renewmodal = false"
                     />
                     <x-button
-                        label="Proceed with Renewal"
+                        label="Proceed with Subscription"
                         icon="o-arrow-right"
                         class="btn-primary"
                         type="submit"

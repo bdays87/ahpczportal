@@ -41,6 +41,6 @@ class CpdRequirement
     public static function message(array $check): string
     {
         return 'CPD requirement not met: '.rtrim(rtrim(number_format($check['points'], 1), '0'), '.').' of '.$check['required']
-            .' points with evidence. The practitioner must submit evidence of at least '.$check['required'].' CPD points before the renewal can be approved.';
+            .' points with evidence. The practitioner must submit evidence of at least '.$check['required'].' CPD points before the subscription can be approved.';
     }
 }

@@ -49,7 +49,7 @@ class Renewalmodal extends Component
     public function proceedWithRenewal()
     {
         if (empty($this->selectedTypes)) {
-            $this->error('Please select at least one renewal type');
+            $this->error('Please select at least one subscription type');
             return;
         }
 
