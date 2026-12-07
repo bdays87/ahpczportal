@@ -91,5 +91,6 @@
     {{--  TOAST area --}}
     <x-toast />
     @include('partials.activity-tracker')
+    @include('partials.export-menu')
 </body>
 </html>
