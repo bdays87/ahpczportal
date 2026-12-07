@@ -242,7 +242,7 @@
 
             {{-- Campaign name --}}
             <x-input wire:model="campaign_name" label="Campaign Name"
-                placeholder="e.g. Renewal Reminder - Jan 2025" required />
+                placeholder="e.g. Subscription Reminder - Jan 2025" required />
 
             {{-- Provider --}}
             <x-select wire:model="campaign_provider" label="SMS Provider"

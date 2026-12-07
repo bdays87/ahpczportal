@@ -23,6 +23,17 @@ class Customerapplication extends Model
         return \App\Services\CertificateAccess::released($this);
     }
 
+    /** The condition printed on the practising certificate: the Council's correction, else the profession's condition for this register. */
+    public function getConditiontextAttribute(): string
+    {
+        if (filled($this->condition_override)) {
+            return trim($this->condition_override);
+        }
+        $cp = $this->customerprofession;
+
+        return (string) ($cp?->profession?->conditions->where('customertype_id', $cp->customertype_id)->first()?->condition ?? '');
+    }
+
     public function customerprofession()
     {
         return $this->belongsTo(Customerprofession::class);

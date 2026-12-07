@@ -5,6 +5,8 @@
         <x-slot:menu>
             @can('professions.modify')
             <x-input wire:model.live="search" placeholder="Search..." />
+                   <x-button label="Conditions Template" icon="o-arrow-down-tray" class="btn btn-outline" wire:click="downloadConditionsTemplate" spinner="downloadConditionsTemplate" />
+                   <x-button label="Import Conditions" icon="o-arrow-up-tray" class="btn btn-outline btn-success" wire:click="$set('importconditionsmodal', true)" />
                    <x-button wire:click="$set('modal', true)" class="btn btn-primary">Add Profession</x-button>
             @endcan
         </x-slot:menu>
@@ -181,5 +183,34 @@
         @endIf
         </x-tab>
         </x-tabs>
+    </x-modal>
+{{-- Import Conditions --}}
+    <x-modal wire:model="importconditionsmodal" title="Import Profession Conditions" box-class="max-w-2xl" separator>
+        <ol class="list-decimal ml-5 text-sm space-y-1 mb-4">
+            <li>Click <b>Conditions Template</b> to download every profession and register, with the conditions already captured.</li>
+            <li>Fill in the <b>Condition</b> column (use <b>Nil</b> where there is none). Don't change the ID columns.</li>
+            <li>Upload the saved file here. Empty conditions are skipped; nothing is deleted.</li>
+        </ol>
+        <x-form wire:submit="importConditions">
+            <x-file wire:model="conditionsfile" label="Filled-in template (.xlsx or .csv)" accept=".xlsx,.xls,.csv" />
+            <x-slot:actions>
+                <x-button label="Close" wire:click="$set('importconditionsmodal', false)" />
+                <x-button label="Import" icon="o-arrow-up-tray" type="submit" class="btn-primary" spinner="importConditions" />
+            </x-slot:actions>
+        </x-form>
+
+        @if ($conditionsresult)
+            <div class="mt-4">
+                <x-alert class="{{ empty($conditionsresult['errors']) ? 'alert-success' : 'alert-warning' }}" icon="o-clipboard-document-check"
+                    title="Added {{ $conditionsresult['created'] }}, updated {{ $conditionsresult['updated'] }}, unchanged {{ $conditionsresult['unchanged'] }}, skipped (empty) {{ $conditionsresult['skipped'] }}" />
+                @if (! empty($conditionsresult['errors']))
+                    <ul class="mt-2 text-sm text-error list-disc ml-5 max-h-48 overflow-y-auto">
+                        @foreach ($conditionsresult['errors'] as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        @endif
     </x-modal>
 </div>

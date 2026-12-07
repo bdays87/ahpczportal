@@ -240,7 +240,7 @@ class Applications extends Component
                 $application->customerprofession->customer->city?->name ?? 'N/A',
                 $application->customerprofession->profession->name ?? 'N/A',
                 $application->customerprofession->registertype->name ?? 'N/A',
-                $application->applicationtype->name ?? 'N/A',
+                $application->applicationtype->label ?? 'N/A',
                 $application->status,
                 $application->certificate_number ?? 'N/A',
                 $application->certificate_expiry_date?->format('Y-m-d') ?? 'N/A',

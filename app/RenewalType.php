@@ -10,7 +10,7 @@ enum RenewalType: string
     public function label(): string
     {
         return match($this) {
-            self::RENEW => 'Renew',
+            self::RENEW => 'Subscription',
             self::MAINTAIN => 'Maintain',
         };
     }

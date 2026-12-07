@@ -75,7 +75,7 @@
                 <tr>
                     
                     <td>{{ $document->document->name }}</td>
-                    <td>{{ $document->applicationtype->name }}</td>
+                    <td>{{ $document->applicationtype->label }}</td>
                     <td class="flex justify-end items-center space-x-2">
                         <x-button icon="o-trash" class="btn-sm btn-outline btn-error" 
                             wire:click="unassignDocument({{ $document->id }})" spinner />

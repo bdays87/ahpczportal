@@ -37,9 +37,7 @@
                                         @endif
                                         <span class="text-xs text-gray-400">{{ $p->profession->name ?? '' }}{{ $p->status !== 'APPROVED' ? ' - '.$p->status : '' }}</span>
                                         @can('customers.modify')
-                                            @if(filled($p->registrationnumber))
-                                                <x-button icon="o-pencil" class="btn-xs btn-outline ml-2" tooltip="Correct registration number" wire:click="openregnumber({{ $p->id }})" />
-                                            @endif
+                                            <x-button icon="o-pencil" class="btn-xs btn-outline ml-2" tooltip="Change register, profession, registration number and date" wire:click="openregnumber({{ $p->id }})" />
                                         @endcan
                                     </div>
                                 @empty
@@ -131,9 +129,14 @@
     </div>
     
    </x-card>
-   <x-modal wire:model="regnumbermodal" title="Correct registration number" subtitle="{{ $regnumber_profession_name }}" separator>
-       <p class="text-sm mb-3">This changes the registration number of this profession and its registration certificate. The practitioner signs in with it, and it is their customer code in Sage. The customer number is not changed unless it was the same as the old number.</p>
-       <x-input label="Registration number" wire:model="edit_regnumber" />
+   <x-modal wire:model="regnumbermodal" title="Change registration details" subtitle="{{ $regnumber_profession_name }}" separator>
+       <p class="text-sm mb-3">Corrects the register, profession, registration number and registration date of this profession. A new registration number also goes onto the registration certificate; it is the number the practitioner signs in with and their customer code in Sage.</p>
+       <div class="space-y-3">
+           <x-select label="Register" wire:model="edit_registertype_id" :options="$allregistertypes" option-label="name" option-value="id" placeholder="Choose the register" />
+           <x-select label="Profession" wire:model="edit_profession_id" :options="$allprofessions" option-label="name" option-value="id" placeholder="Choose the profession" />
+           <x-input label="Registration number" wire:model="edit_regnumber" hint="Leave empty if no number has been generated yet." />
+           <x-input label="Registration date" type="date" wire:model="edit_registrationdate" />
+       </div>
        <x-slot:actions>
            <x-button label="Cancel" @click="$wire.regnumbermodal = false" />
            <x-button label="Save" class="btn-primary" wire:click="saveregnumber" spinner="saveregnumber" />

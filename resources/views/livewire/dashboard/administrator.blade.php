@@ -95,7 +95,7 @@
                         <a href="{{ route('customers.show', $application->customerprofession->customer->uuid) }}" wire:navigate class="flex items-center gap-3 py-3 hover:bg-base-200 rounded-lg px-1">
                             <div class="grow min-w-0">
                                 <div class="font-semibold truncate">{{ $application->customerprofession->customer->name }} {{ $application->customerprofession->customer->surname }}</div>
-                                <div class="text-xs opacity-60 truncate">{{ $application->customerprofession->profession->name ?? 'N/A' }} · {{ $application->applicationtype->name ?? 'N/A' }}</div>
+                                <div class="text-xs opacity-60 truncate">{{ $application->customerprofession->profession->name ?? 'N/A' }} · {{ $application->applicationtype->label ?? 'N/A' }}</div>
                             </div>
                             <div class="text-right shrink-0">
                                 <x-badge :value="$application->status" class="badge-sm {{ $application->status === 'APPROVED' ? 'badge-success' : ($application->status === 'REJECTED' ? 'badge-error' : 'badge-warning') }}" />

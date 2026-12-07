@@ -120,8 +120,8 @@
             <h2>Key Features & Functions</h2>
             <ul class="features">
                 <li><strong>Online Registration:</strong> Complete your registration process entirely online, saving you time and paperwork.</li>
-                <li><strong>Application Management:</strong> Submit and track your registration, renewal, and other applications in real-time.</li>
-                <li><strong>online payments:</strong> Make secure online payments for registration fees, renewals, and other services.</li>
+                <li><strong>Application Management:</strong> Submit and track your registration, subscription, and other applications in real-time.</li>
+                <li><strong>online payments:</strong> Make secure online payments for registration fees, subscriptions, and other services.</li>
                 <li><strong>Online CDP activities:</strong> Enroll and complete online CDP activities to earn points.</li>
                 <li><strong>News letters and publications:</strong>  Download newsletters and other publications.</li>
                 <li><strong>Useful resources:</strong> Download useful resources for your profession.</li>

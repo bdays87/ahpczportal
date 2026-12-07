@@ -37,7 +37,7 @@ class RenewalapprovalNotification extends Notification implements ShouldQueue
     {
         return (new MailMessage)
         ->greeting('Good day: '.$notifiable->name.' '.$notifiable->surname)
-            ->line('A renewal application for '.$this->invoice->customer->name.' '.$this->invoice->customer->surname.' has been settled successfully and is awaiting approval')
+            ->line('A subscription application for '.$this->invoice->customer->name.' '.$this->invoice->customer->surname.' has been settled successfully and is awaiting approval')
             ->action('Visit practitioner portal', route('login'))
             ->line('Thank you for using our application!');
     }

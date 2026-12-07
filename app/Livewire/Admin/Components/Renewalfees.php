@@ -162,7 +162,7 @@ class Renewalfees extends Component
             ['key' => 'tire.name', 'label' => 'Tire'],
             ['key' => 'currency.name', 'label' => 'Currency'],
             ['key' => 'registertype.name', 'label' => 'Register Type'],
-            ['key' => 'applicationtype.name', 'label' => 'Type'],
+            ['key' => 'applicationtype.label', 'label' => 'Type'],
             ['key' => 'generalledger', 'label' => 'General Ledger'],
             ['key' => 'amount', 'label' => 'Amount'],
             ['key' => 'action', 'label' => ''],

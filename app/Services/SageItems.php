@@ -18,7 +18,7 @@ class SageItems
     public const KINDS = [
         'default' => 'Everything else (default)',
         'new_application' => 'New application (registration of a practitioner)',
-        'renewal' => 'Renewal',
+        'renewal' => 'Subscription',
         'maintenance' => 'Maintenance',
         'assessment' => 'Qualification assessment',
         'registration' => 'Registration (students, and older invoices)',

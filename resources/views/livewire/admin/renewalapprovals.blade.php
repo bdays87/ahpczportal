@@ -1,7 +1,7 @@
 <div>
     <x-breadcrumbs :items="$breadcrumbs"    class="bg-base-300 p-3 rounded-box mt-2" />
     @can('applications.access')
-    <x-card title="Renewal Approvals ({{ $customerapplications->count() }})" separator class="mt-5 border-2 border-gray-200">
+    <x-card title="Subscription Approvals ({{ $customerapplications->count() }})" separator class="mt-5 border-2 border-gray-200">
         <x-slot:menu>
             <x-input type="text" placeholder="Search" wire:model.live="search" />
             <x-select wire:model.live="applicationtype_id" placeholder="Select Application Type" :options="$applicationtypes" option-label="name" option-value="id" />
@@ -31,7 +31,7 @@
                     <td>{{ $customerapplication->customerprofession->profession->name }}</td>
                     <td>{{ $customerapplication->customerprofession->registertype->name }}</td>
                     <td>{{ $customerapplication->customerprofession->customertype->name }}</td>
-                    <td>{{ $customerapplication->applicationtype->name }}</td>
+                    <td>{{ $customerapplication->applicationtype->label }}</td>
                     <td>
                         <x-badge value="{{ $customerapplication->status }}" class="{{ $customerapplication->status=='PENDING' ? 'badge-warning' : 'badge-success' }}" />
                     </td>
@@ -55,7 +55,7 @@
         </table>  
     </x-card>
     @else
-    <x-alert class="alert-error mt-3" title="You do not have permission to view renewal approvals." />
+    <x-alert class="alert-error mt-3" title="You do not have permission to view subscription approvals." />
     @endcan
     <x-modal wire:model="viewmodal" title="View Application" box-class="max-w-6xl h-screen" separator class="backdrop-blur">
         @if($application)
@@ -79,7 +79,7 @@
             </tr>
             <tr>
                 <td>Application type</td>
-                <td>{{ $application['customerapplication']->applicationtype->name }}</td>
+                <td>{{ $application['customerapplication']->applicationtype->label }}</td>
             </tr>
             <tr>
                 <td>Status</td>
@@ -99,7 +99,7 @@
             @php $cpdcheck = \App\Services\CpdRequirement::check($application['customerapplication']->customerprofession_id, $application['customerapplication']->year); @endphp
             <div class="alert {{ $cpdcheck['met'] ? 'alert-success' : 'alert-error' }} mb-3">
                 <span><b>{{ rtrim(rtrim(number_format($cpdcheck['points'], 1), '0'), '.') }} of {{ $cpdcheck['required'] }} CPD points</b> assessed and backed by evidence.
-                @if (! $cpdcheck['met']) The renewal cannot be approved until the practitioner submits evidence for at least {{ $cpdcheck['required'] }} points. @endif</span>
+                @if (! $cpdcheck['met']) The subscription cannot be approved until the practitioner submits evidence for at least {{ $cpdcheck['required'] }} points. @endif</span>
             </div>
             <table class="table table-compact">
                 <thead>

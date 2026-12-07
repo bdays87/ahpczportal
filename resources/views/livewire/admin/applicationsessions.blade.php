@@ -49,17 +49,17 @@
 <x-modal wire:model="modal"  title="{{ $id ? 'Edit Application Session' : 'New Application Session' }}">
     <x-form wire:submit="save">
         <div class="grid gap-4">
-            <x-input label="Renewal Year" wire:model="year" type="number" placeholder="e.g. 2027" hint="The year practitioners are renewing for" />
+            <x-input label="Subscription Year" wire:model="year" type="number" placeholder="e.g. 2027" hint="The year practitioners are renewing for" />
 
             <div class="grid grid-cols-2 gap-4">
                 <x-input
-                    label="Renewal Window Opens"
+                    label="Subscription Window Opens"
                     wire:model="renewal_window_start_date"
                     type="date"
                     icon="o-calendar"
                 />
                 <x-input
-                    label="Renewal Window Closes"
+                    label="Subscription Window Closes"
                     wire:model="renewal_window_end_date"
                     type="date"
                     icon="o-calendar"
@@ -67,9 +67,9 @@
             </div>
 
             <x-alert icon="o-information-circle" class="alert-info text-sm">
-                Practitioners can only renew their certificates between these dates. Multiple sessions can be active at the same time.
+                Practitioners can only pay their subscription between these dates. Multiple sessions can be active at the same time.
                 <br>
-                <strong>Example:</strong> Activate both 2026 (Jan-Dec 2026) and 2027 (Oct 2026 - Mar 2027). Late renewers can still renew for 2026, while those already renewed can renew for 2027.
+                <strong>Example:</strong> Activate both 2026 (Jan-Dec 2026) and 2027 (Oct 2026 - Mar 2027). Late subscribers can still renew for 2026, while those already renewed can renew for 2027.
             </x-alert>
         </div>
 

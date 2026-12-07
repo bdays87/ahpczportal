@@ -32,7 +32,7 @@ class Renewalconfigurations extends Component
             'link' => route('dashboard'),
         ],
         [
-            'label' => 'Renewal Configurations'
+            'label' => 'Subscription Configurations'
         ],
     ];
     }

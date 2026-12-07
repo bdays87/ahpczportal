@@ -30,7 +30,7 @@
     <x-modal wire:model="modal" title="{{ $id ? 'Edit Application Fee' : 'New Application Fee' }}">
         <x-form wire:submit="save">
             <div class="grid grid-cols-2 gap-2">
-                <x-select label="Name" wire:model="name" :options="[['id'=>'NEW','label'=>'New Application Fee'], ['id'=>'RENEWAL','label'=>'Renewal Fee'], ['id'=>'MAINTANCE','label'=>'Maintenance Fee']]
+                <x-select label="Name" wire:model="name" :options="[['id'=>'NEW','label'=>'New Application Fee'], ['id'=>'RENEWAL','label'=>'Subscription Fee'], ['id'=>'MAINTANCE','label'=>'Maintenance Fee']]
                 " option-label="label" option-value="id" placeholder="Select Name" />
             <x-select label="Tire" wire:model="tire_id" :options="$tires" option-label="name" option-value="id" placeholder="Select Tire" />
             <x-select label="Currency" wire:model="currency_id" :options="$currencies" option-label="name" option-value="id" placeholder="Select Currency" />

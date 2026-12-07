@@ -244,13 +244,13 @@ class WhatsappBot
         }
 
         // Renewal and payment need the practitioner's web account (the portal records who acted)
-        $needsAccount = in_array($input, ['m_renew', 'renew', '6', 'm_apps', 'applications', '7', 'm_register', 'register', '8'], true)
+        $needsAccount = in_array($input, ['m_renew', 'renew', 'subscription', 'subscribe', '6', 'm_apps', 'applications', '7', 'm_register', 'register', '8'], true)
             || str_starts_with($input, 'app_') || str_starts_with($input, 'ren_') || str_starts_with($input, 'pay_')
             || str_starts_with($input, 'reg_') || str_starts_with($input, 'rg')
             || in_array($session->state, ['ren', 'pay', 'apps', 'reg'], true);
         if ($needsAccount && ! $hasAccount) {
             $this->resetSession($session);
-            $this->wa->sendText($phone, 'Your record has no portal login yet, so renewals and payments cannot be done here. Please contact MLCSCZ.');
+            $this->wa->sendText($phone, 'Your record has no portal login yet, so subscriptions and payments cannot be done here. Please contact MLCSCZ.');
 
             return;
         }
@@ -318,7 +318,7 @@ class WhatsappBot
             case 'm_help': case 'help': case '5':
                 $this->sendHelp($phone);
                 break;
-            case 'm_renew': case 'renew': case '6':
+            case 'm_renew': case 'renew': case 'subscription': case 'subscribe': case '6':
                 $this->renewal->start($phone, $customer, $session);
                 break;
             case 'm_apps': case 'applications': case 'application': case '7':
@@ -372,7 +372,7 @@ class WhatsappBot
             ['id' => 'm_status', 'title' => 'My registration', 'description' => 'Registration and practising status'],
             ['id' => 'm_certs', 'title' => 'My certificates', 'description' => 'Download your certificates as PDF'],
             ['id' => 'm_money', 'title' => 'Wallet & invoices', 'description' => 'Balance and what you owe'],
-            ['id' => 'm_renew', 'title' => 'Renew certificate', 'description' => 'Renew or maintain your registration'],
+            ['id' => 'm_renew', 'title' => 'Subscription', 'description' => 'Subscription or maintenance of your registration'],
             ['id' => 'm_register', 'title' => 'Register a profession', 'description' => 'Start a new registration'],
             ['id' => 'm_apps', 'title' => 'My applications', 'description' => 'Check or continue an application'],
             ['id' => 'm_cpd', 'title' => 'CPD points', 'description' => 'Your points against the minimum'],
@@ -432,7 +432,7 @@ class WhatsappBot
         }
 
         if (empty($rows)) {
-            $this->wa->sendText($phone, "You have no certificates available to download yet.\n\nA registration certificate appears once your registration is approved, and a practising certificate once your renewal is approved and paid.");
+            $this->wa->sendText($phone, "You have no certificates available to download yet.\n\nA registration certificate appears once your registration is approved, and a practising certificate once your subscription is approved and paid.");
 
             return;
         }
@@ -538,7 +538,7 @@ class WhatsappBot
 
     private function sendHelp(string $phone): void
     {
-        $this->wa->sendText($phone, "*Help*\n\nSend *menu* to see your options, or type:\n- *register* - register for a profession\n- *renew* - renew or maintain your certificate\n- *applications* - check or continue an application\n- *status* - registration status\n- *certificates* - download certificates\n- *balance* - wallet and invoices\n- *cpd* - CPD points\n- *unlink* - remove this number\n- *menu* - stop what you are doing and go back to the menu\n\nStudent registration and some other services are on the portal: ".config('generalutils.base_url'));
+        $this->wa->sendText($phone, "*Help*\n\nSend *menu* to see your options, or type:\n- *register* - register for a profession\n- *subscription* - subscription or maintenance of your certificate\n- *applications* - check or continue an application\n- *status* - registration status\n- *certificates* - download certificates\n- *balance* - wallet and invoices\n- *cpd* - CPD points\n- *unlink* - remove this number\n- *menu* - stop what you are doing and go back to the menu\n\nStudent registration and some other services are on the portal: ".config('generalutils.base_url'));
     }
 
     // ------------------------------------------------------------------

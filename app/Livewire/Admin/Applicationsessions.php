@@ -127,7 +127,7 @@ class Applicationsessions extends Component
     public function headers():array{
         return [
             ['key' => 'year', 'label' => 'Year', 'sortable' => true],
-            ['key' => 'renewal_window_label', 'label' => 'Renewal Window'],
+            ['key' => 'renewal_window_label', 'label' => 'Subscription Window'],
             ['key' => 'is_active', 'label' => 'Status'],
             ['key' => 'user', 'label' => 'User', 'sortable' => false]
         ];

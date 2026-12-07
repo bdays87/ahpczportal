@@ -29,6 +29,11 @@
                             @endif
                         </td>
                         <td class="text-right">
+                            @can('councilrelease.approve')
+                                @if ($row['type'] === 'practising')
+                                    <x-button label="Condition" icon="o-pencil-square" class="btn-sm btn-outline" wire:click="opencondition({{ $row['id'] }})" />
+                                @endif
+                            @endcan
                             <x-button label="View" icon="o-eye" class="btn-sm btn-outline" :link="route('councilrelease.preview', ['type' => $row['type'], 'id' => $row['id']])" external />
                             @can('councilrelease.approve')
                                 <x-button label="Release" icon="o-check-badge" class="btn-sm btn-primary" wire:click="release('{{ $row['type'] }}', {{ $row['id'] }})" wire:confirm="Release this certificate for download?" spinner />
@@ -42,4 +47,16 @@
             </table>
         </div>
     </x-card>
+
+    <x-modal wire:model="conditionmodal" title="Condition on the certificate" subtitle="{{ $condition_for }}" separator>
+        <p class="text-sm mb-3">This is the condition printed on this practising certificate. Change it if it is not right; only this certificate changes, not the profession's condition. Leave it empty for no condition.</p>
+        @if ($condition_standard !== '')
+            <p class="text-xs opacity-70 mb-2">Standard condition for this register: {{ $condition_standard }}</p>
+        @endif
+        <x-textarea wire:model="condition_text" rows="4" placeholder="Condition" />
+        <x-slot:actions>
+            <x-button label="Cancel" @click="$wire.conditionmodal = false" />
+            <x-button label="Save" class="btn-primary" wire:click="savecondition" spinner="savecondition" />
+        </x-slot:actions>
+    </x-modal>
 </div>

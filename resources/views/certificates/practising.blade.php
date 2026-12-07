@@ -251,7 +251,7 @@
                     ->where('customertype_id', $data->customerprofession->customertype_id)
                     ->first();
             @endphp
-           <p style="font-size: 12pt"><b>{{ $condition?->condition ?? '' }}</b></p>
+           <p style="font-size: 12pt"><b>{!! nl2br(e($data->conditiontext)) !!}</b></p>
         </div><br>
         <div class="expiry-block">
             This certificate expires on<br><br/>

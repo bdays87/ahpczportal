@@ -87,7 +87,7 @@
                 </div>
                 <div style="{{ $row }}">
                     <span style="{{ $lbl }}">Application Type</span>
-                    <span style="{{ $val }}">{{ $certificate->applicationtype?->name ?? 'N/A' }}</span>
+                    <span style="{{ $val }}">{{ $certificate->applicationtype?->label ?? 'N/A' }}</span>
                 </div>
                 <div style="{{ $row }}">
                     <span style="{{ $lbl }}">Certificate Number</span>
