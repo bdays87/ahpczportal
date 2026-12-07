@@ -57,5 +57,6 @@
 {!! PwaKit::scripts() !!}
 
     @include('partials.activity-tracker')
+    @include('partials.export-menu')
 </body>
 </html>

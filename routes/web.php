@@ -195,6 +195,10 @@ Route::group([
     Route::get('/machines',\App\Livewire\Admin\Machines::class)->name('machines.index');
     Route::get('/datamanagement/institutions/{id}/machines', \App\Livewire\Admin\Institutionmachines::class)->name('institutionmachines.show');
     Route::get('/sagesync', \App\Livewire\Admin\SageSyncStatus::class)->name('sagesync.index');
+    Route::get('/dataexchange', \App\Livewire\Admin\Dataexchange::class)->name('dataexchange.index');
+    Route::get('/export/data/{key}/{format}', [\App\Http\Controllers\ExportController::class, 'dataset'])->whereIn('format', ['pdf', 'xlsx', 'csv', 'txt'])->name('export.data');
+    Route::get('/export/template/{key}/{format}', [\App\Http\Controllers\ExportController::class, 'template'])->whereIn('format', ['xlsx', 'csv', 'txt'])->name('export.template');
+    Route::post('/export/table', [\App\Http\Controllers\ExportController::class, 'table'])->name('export.table');
     Route::get('/customer-contacts', \App\Livewire\Admin\Customercontactreport::class)->name('customercontactreport.index');
     Volt::route('/historicaldataapprovals', Historicaldataapprovals::class)->name('historicaldataapprovals.index');
     Route::get('/admin/create-historical-data', \App\Livewire\Admin\Createhistoricaldata::class)->name('admin.create-historical-data');

@@ -156,3 +156,15 @@ The Excel conditions import needs the new phpoffice/phpspreadsheet package, so r
 php artisan migrate --force --path=database/migrations/2026_12_07_000003_sageitems_submodule_permissions.php
 php artisan permission:cache-reset
 ```
+
+## Import and export
+
+```
+php artisan migrate --force --path=database/migrations/2026_12_07_000004_dataexchange_submodule.php
+php artisan permission:cache-reset
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+```
+
+Company details printed on exports are in config/company.php (or COMPANY_* in .env).
