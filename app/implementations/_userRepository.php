@@ -9,7 +9,7 @@ use App\Notifications\AccountcreatedNotification;
 use App\Notifications\Newaccountcreated;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use App\Models\Role;
 
 class _userRepository implements iuserInterface
 {

@@ -4,7 +4,7 @@ namespace App\implementations;
 
 use App\Interfaces\iroleInterface;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use App\Models\Role;
 
 class _roleRepository implements iroleInterface
 {
