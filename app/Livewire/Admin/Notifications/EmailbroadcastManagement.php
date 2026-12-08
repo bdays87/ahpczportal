@@ -124,19 +124,32 @@ class EmailbroadcastManagement extends Component
     }
 
     // Campaign Management
-    public function getRecipientsCountProperty()
+    private function filters(): array
     {
-        if (! $this->filter_compliance && ! $this->filter_profession_id && ! $this->filter_registertype_id && ! $this->filter_province_id && ! $this->filter_city_id) {
-            return 0;
-        }
-
-        return $this->broadcastRepo->getFilteredRecipients([
+        return [
             'compliance' => $this->filter_compliance,
             'profession_id' => $this->filter_profession_id,
             'registertype_id' => $this->filter_registertype_id,
             'province_id' => $this->filter_province_id,
             'city_id' => $this->filter_city_id,
-        ])->count();
+        ];
+    }
+
+    /** No filter means every practitioner, unless a CSV was uploaded to be the whole list. */
+    private function includesPractitioners(): bool
+    {
+        return array_filter($this->filters()) !== [] || ! $this->recipient_csv;
+    }
+
+    public function getRecipientsCountProperty()
+    {
+        if (! $this->includesPractitioners()) {
+            return 0;
+        }
+
+        // One email per address, as the campaign is built
+        return $this->broadcastRepo->getFilteredRecipients($this->filters())
+            ->map(fn ($c) => strtolower(trim((string) $c->email)))->filter()->unique()->count();
     }
 
     public function emailProviderOptions(): array
@@ -216,9 +229,9 @@ class EmailbroadcastManagement extends Component
         // Parse extra recipients from CSV (if provided).
         $csvEmails = $this->recipient_csv ? $this->parseCsvEmails($this->recipient_csv) : [];
 
-        $hasFilter = $this->filter_compliance || $this->filter_profession_id || $this->filter_registertype_id || $this->filter_province_id || $this->filter_city_id;
-        if (! $hasFilter && empty($csvEmails)) {
-            $this->error('Add at least one recipient — choose a filter or upload a CSV of emails.');
+        $practitioners = $this->includesPractitioners();
+        if (empty($csvEmails) && (! $practitioners || $this->recipientsCount === 0)) {
+            $this->error('No recipients — change the filters or upload a CSV of emails.');
 
             return;
         }
@@ -232,13 +245,8 @@ class EmailbroadcastManagement extends Component
             'subject' => $this->campaign_subject,
             'message' => $this->campaign_message,
             'provider' => $this->campaign_provider,
-            'filters' => [
-                'compliance' => $this->filter_compliance,
-                'profession_id' => $this->filter_profession_id,
-                'registertype_id' => $this->filter_registertype_id,
-                'province_id' => $this->filter_province_id,
-                'city_id' => $this->filter_city_id,
-            ],
+            'filters' => $this->filters(),
+            'include_practitioners' => $practitioners,
             'attachments' => $attachmentPaths,
             'recipient_emails' => $csvEmails,
         ]);

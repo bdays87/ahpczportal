@@ -1,6 +1,25 @@
 <div>
     <x-breadcrumbs :items="$breadcrumbs" class="bg-base-300 p-3 rounded-box mt-2" />
 
+    {{-- Export, with the Council's details on every file --}}
+    @php $exports = \App\Support\Export\Datasets::visible('datamanagement.index'); @endphp
+    @if($exports)
+        <x-card title="Export Information" subtitle="Download any list with the Council's details" separator class="mt-5 border-2 border-gray-200">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6">
+                @foreach($exports as $key => $list)
+                    <div class="flex items-center justify-between gap-3 py-2 border-b border-gray-100">
+                        <span class="text-sm font-semibold">{{ $list['title'] }}</span>
+                        <span class="flex gap-2">
+                            @foreach(['pdf' => 'PDF', 'xlsx' => 'Excel', 'csv' => 'CSV'] as $format => $label)
+                                <a href="{{ route('export.data', [$key, $format]) }}" class="btn btn-outline btn-xs">{{ $label }}</a>
+                            @endforeach
+                        </span>
+                    </div>
+                @endforeach
+            </div>
+        </x-card>
+    @endif
+
     {{-- Template downloads --}}
     <x-card title="Download Import Templates" separator class="mt-5 border-2 border-gray-200">
         <p class="text-sm text-gray-500 mb-4">Download a CSV template for each import type, populate it with your data, then upload it in the corresponding tab below.</p>

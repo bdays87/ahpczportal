@@ -69,16 +69,17 @@ class _emailbroadcastRepository implements iemailbroadcastInterface
         // Extra (non-column) emails uploaded from a CSV — recipients that are
         // not necessarily customers in the system.
         $csvEmails = $data['recipient_emails'] ?? [];
-        unset($data['recipient_emails']);
+        $practitioners = $data['include_practitioners'] ?? false;
+        unset($data['recipient_emails'], $data['include_practitioners']);
 
         $campaign = $this->emailbroadcast->create($data);
 
         $seen = [];
         $total = 0;
 
-        // Recipients from the in-system filters (only when a filter is set).
+        // Practitioners matching the filters (all of them when no filter is set).
         $filters = $data['filters'] ?? [];
-        if (! empty(array_filter($filters))) {
+        if ($practitioners || ! empty(array_filter($filters))) {
             foreach ($this->getFilteredRecipients($filters) as $customer) {
                 $email = strtolower(trim((string) $customer->email));
                 if ($email === '' || isset($seen[$email])) {

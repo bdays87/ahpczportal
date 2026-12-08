@@ -345,8 +345,12 @@
 
                 <div class="mt-4">
                     <x-alert icon="o-information-circle" class="alert-info">
-                        <strong>{{ $recipientsCount }}</strong> practitioner(s) from the filters above will receive this email
-                        @if($recipient_csv) <span>+ recipients from your uploaded CSV</span> @endif
+                        @if($recipient_csv && $recipientsCount === 0)
+                            Only the addresses in your CSV will receive this email. Choose a filter to add practitioners too.
+                        @else
+                            <strong>{{ number_format($recipientsCount) }}</strong> practitioner(s) will receive this email. Use the filters above to narrow the list.
+                            @if($recipient_csv) <span>+ recipients from your uploaded CSV</span> @endif
+                        @endif
                     </x-alert>
                 </div>
 
@@ -356,9 +360,7 @@
                         <span class="label-text font-semibold">Or upload a CSV of recipient emails (optional)</span>
                     </label>
                     <input type="file" wire:model="recipient_csv" accept=".csv,.txt" class="file-input file-input-bordered file-input-sm w-full" />
-                    <div class="label">
-                        <span class="label-text-alt">Any column containing valid email addresses is read; header row is ignored. These don't need to be customers in the system.</span>
-                    </div>
+                    <p class="text-xs opacity-60 mt-1 whitespace-normal">Any column containing valid email addresses is read; header row is ignored. These don't need to be customers in the system.</p>
                     @error('recipient_csv') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
                     <p x-show="uploading" class="text-sm text-blue-600 mt-1 flex items-center gap-1">
                         <span class="loading loading-spinner loading-xs"></span> Uploading CSV...

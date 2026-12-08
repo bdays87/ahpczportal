@@ -64,6 +64,21 @@ class Datasets
         $i = fn (string $title, string $permission, ?string $route, string $model, array $match, array $columns) => compact('title', 'permission', 'route', 'model', 'match', 'columns');
 
         return [
+            // The lists on the Data Management page, one per tab
+            'professionimports' => $d('Imported professions', 'datamanagement.access', 'datamanagement.index'),
+            'customerimports' => $d('Imported customers', 'datamanagement.access', 'datamanagement.index'),
+            'customeruserimports' => $d('Imported users', 'datamanagement.access', 'datamanagement.index'),
+            'customerprofessionimports' => $d('Imported customer professions', 'datamanagement.access', 'datamanagement.index'),
+            'customerregistrationimports' => $d('Imported customer registrations', 'datamanagement.access', 'datamanagement.index'),
+            'customerapplicationimports' => $d('Imported customer applications', 'datamanagement.access', 'datamanagement.index'),
+            'customercdpimports' => $d('Imported subscription points', 'datamanagement.access', 'datamanagement.index'),
+            'otherapplicationinstitutionimports' => $d('Institutions', 'datamanagement.access', 'datamanagement.index') + [
+                'only' => ['tradename', 'institution_type', 'institution_subtype', 'nature', 'institution_class', 'registration_no',
+                    'registration_date', 'phone', 'email', 'address', 'city', 'province', 'customer_id', 'status'],
+                'labels' => ['tradename' => 'Institution', 'institution_type' => 'Type', 'institution_subtype' => 'Sub type', 'institution_class' => 'Class',
+                    'registration_no' => 'Reg No', 'registration_date' => 'Registered', 'customer_id' => 'Practitioner-in-charge'],
+            ],
+
             'customers' => $d('Customers', 'customers.access', 'customers.index'),
             'customerprofessions' => $d('Customer professions', 'customers.access', 'customers.index'),
             'customerregistrations' => $d('Registrations', 'registrations.access', 'registrationapprovals.index'),
@@ -79,7 +94,7 @@ class Datasets
 
             'professions' => $i('Professions', 'professions.access', 'professions.index', Models\Profession::class, ['name'], ['name', 'prefix']),
             'tires' => $i('Tiers', 'tire.access', 'tires.index', Models\Tire::class, ['name'], ['name']),
-            'institutions' => $i('Institutions', 'institution.access', 'institutions.index', Models\Institution::class, ['name'], ['name', 'accredited']),
+            'institutions' => $i('Training institutions', 'institution.access', 'institutions.index', Models\Institution::class, ['name'], ['name', 'accredited']),
             'qualifications' => $i('Qualifications', 'institution.access', 'institutions.index', Models\Qualification::class, ['profession_id', 'institution_id', 'name'], ['profession_id', 'institution_id', 'name']),
             'accreditations' => $i('Accreditations', 'institution.access', 'accreditations.index', Models\Accreditation::class, ['name'], ['name', 'description', 'status']),
             'documents' => $i('Documents', 'configurations.access', 'configurations.index', Models\Document::class, ['name'], ['name', 'group']),
@@ -188,7 +203,8 @@ class Datasets
     /** @return array{0: array, 1: array} headings and rows, with ids replaced by names */
     public static function data(string $key): array
     {
-        $columns = array_values(array_diff(Schema::getColumnListing($key), self::HIDDEN));
+        $dataset = self::all()[$key] ?? [];
+        $columns = $dataset['only'] ?? array_values(array_diff(Schema::getColumnListing($key), self::HIDDEN));
         $names = [];
         foreach ($columns as $column) {
             if (self::isLookup($column)) {
@@ -224,6 +240,6 @@ class Datasets
             $columns[] = 'sageitemcode';
         }
 
-        return [array_map([self::class, 'heading'], $columns), $rows];
+        return [array_map(fn ($c) => $dataset['labels'][$c] ?? self::heading($c), $columns), $rows];
     }
 }
