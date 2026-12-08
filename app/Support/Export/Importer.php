@@ -104,13 +104,27 @@ class Importer
                 $record = ($idcolumn !== null ? $matches->firstWhere('id', (int) ($row[$idcolumn] ?? 0)) : null)
                     ?? $matches->first() ?? new $dataset['model'];
                 $new = ! $record->exists;
+                // The Sage code is kept on the Sage items page, not on the service itself
+                $sagecode = $values['sageitemcode'] ?? null;
+                unset($values['sageitemcode']);
+                if ($record instanceof \App\Models\Otherservice) {
+                    [$values, $wrong] = OtherserviceImport::prepare($values, $new);
+                    if ($wrong) {
+                        $result['errors'][] = 'Row '.($n + 1).': '.$wrong;
+
+                        continue;
+                    }
+                }
                 $changes = $new ? $values : array_filter($values, fn ($v, $c) => $same($v) !== $same($record->getAttribute($c)), ARRAY_FILTER_USE_BOTH);
-                if (! $changes) {
+                if ($changes) {
+                    $record->forceFill($changes)->save();
+                }
+                $coded = $sagecode !== null && $record instanceof \App\Models\Otherservice && OtherserviceImport::sageCode($record, (string) $sagecode);
+                if (! $changes && ! $coded) {
                     $result['unchanged']++;
 
                     continue;
                 }
-                $record->forceFill($changes)->save();
                 if ($new) {
                     $existing->put($key($values), collect([$record]));
                 }

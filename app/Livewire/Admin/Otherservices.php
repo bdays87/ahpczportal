@@ -5,12 +5,18 @@ namespace App\Livewire\Admin;
 use App\Interfaces\icurrencyInterface;
 use App\Interfaces\idocumentInterface;
 use App\Interfaces\iotherserviceInterface;
+use App\Support\Export\Datasets;
+use App\Support\Export\Importer;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Mary\Traits\Toast;
 
 class Otherservices extends Component
 {
-    use Toast;
+    use Toast, WithFileUploads;
+    public bool $importmodal = false;
+    public $file;
+    public $result = null;
     public $search;
     public $documentsearch;
     public $name;
@@ -184,6 +190,26 @@ class Otherservices extends Component
       }else{
           $this->error($response["message"]);
       }
+    }
+
+    public function openimport(){
+        abort_unless(auth()->user()->can('otherservices.modify'), 403);
+        $this->reset(['file', 'result']);
+        $this->importmodal = true;
+    }
+
+    public function import(){
+        abort_unless(auth()->user()->can('otherservices.modify'), 403);
+        $this->validate(['file' => 'required|file|max:10240|extensions:xlsx,xls,csv,txt']);
+        try {
+            $this->result = Importer::run(Datasets::all()['otherservices'], $this->file->getRealPath(), $this->file->getClientOriginalExtension());
+        } catch (\Throwable $e) {
+            report($e);
+            $this->error('The file could not be read.');
+            return;
+        }
+        $this->reset('file');
+        $this->success("{$this->result['created']} added, {$this->result['updated']} updated.");
     }
 
     public function headers():array{

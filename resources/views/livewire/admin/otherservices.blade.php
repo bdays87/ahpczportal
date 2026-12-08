@@ -4,6 +4,13 @@
    @can('otherservices.access')
    <x-card title="Other Services" class="mt-5 border-2 border-gray-200" separator>
        <x-slot:menu>
+           @foreach(['pdf' => 'PDF', 'xlsx' => 'Excel', 'csv' => 'CSV'] as $format => $label)
+           <a href="{{ route('export.data', ['otherservices', $format]) }}" class="btn btn-sm btn-ghost">{{ $label }}</a>
+           @endforeach
+           @can('otherservices.modify')
+           <a href="{{ route('export.template', ['otherservices', 'xlsx']) }}" class="btn btn-sm btn-outline">Template</a>
+           <x-button label="Import" responsive icon="o-arrow-up-tray" class="btn-outline" wire:click="openimport" />
+           @endcan
            @can('otherservices.modify')
            <x-button label="New" responsive icon="o-plus" class="btn-outline" @click="$wire.modal = true" />
            @endcan
@@ -47,6 +54,23 @@
            <x-slot:actions>
                <x-button label="Cancel" @click="$wire.modal = false" />
                <x-button label="{{ $id ? 'Update' : 'Save' }}" type="submit" class="btn-primary" spinner="save" />
+           </x-slot:actions>
+       </x-form>
+   </x-modal>
+
+   <x-modal title="Import other services" wire:model="importmodal" separator>
+       <x-form wire:submit.prevent="import">
+           <x-file label="Excel, CSV or tab-separated text file" wire:model="file" accept=".xlsx,.xls,.csv,.txt" />
+           <p class="text-sm opacity-70">New services need a Name, Currency and Amount. Yes/No columns default to No and Expire type to LIFETIME (or MONTHLY, QUARTERLY, ANNUAL). A service with the same name is updated.</p>
+           @if($result)
+               <x-alert class="alert-info text-sm" title="{{ $result['created'] }} added, {{ $result['updated'] }} updated, {{ $result['unchanged'] }} unchanged, {{ count($result['errors']) }} problem(s)." />
+               @foreach(array_slice($result['errors'], 0, 30) as $problem)
+                   <div class="text-sm text-error">{{ $problem }}</div>
+               @endforeach
+           @endif
+           <x-slot:actions>
+               <x-button label="Close" @click="$wire.importmodal = false" />
+               <x-button label="Import" type="submit" class="btn-primary" spinner="import" />
            </x-slot:actions>
        </x-form>
    </x-modal>

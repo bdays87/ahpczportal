@@ -113,7 +113,8 @@ class Datasets
             'penalty_periods' => $d('Penalty periods', 'penaltyperiods.access', 'penaltyperiods.index'),
             'restorationfees' => $d('Restoration fees', 'restoration.access', 'restorationfees.index'),
             'discounts' => $d('Discounts', 'discounts.access', 'discounts.index'),
-            'otherservices' => $d('Other services', 'otherservices.access', 'otherservices.index'),
+            'otherservices' => $i('Other services', 'otherservices.access', 'otherservices.index', Models\Otherservice::class, ['name'],
+                ['name', 'currency_id', 'amount', 'generalledger', 'sageitemcode', 'generatecertificate', 'requireapproval', 'expiretype', 'practisingonly', 'requiretradename', 'isinstitution']),
             'sage_item_codes' => $d('Sage items', 'sageitems.access', 'sageitems.index'),
             'applicationsessions' => $d('Sessions', 'session.access', 'applicationsessions.index'),
             'professionconditions' => $d('Profession conditions', 'professions.access', 'professions.index'),
@@ -160,7 +161,9 @@ class Datasets
     public static function heading(string $column): string
     {
         $labels = [
-            'id' => 'ID', 'customertype_id' => 'Customer type', 'createdby' => 'Created by', 'approvedby' => 'Approved by',
+            'id' => 'ID', 'generalledger' => 'General ledger', 'sageitemcode' => 'Sage item code', 'generatecertificate' => 'Generate certificate',
+            'requireapproval' => 'Require approval', 'expiretype' => 'Expire type', 'practisingonly' => 'Practising only',
+            'requiretradename' => 'Require tradename', 'isinstitution' => 'Institution registration', 'customertype_id' => 'Customer type', 'createdby' => 'Created by', 'approvedby' => 'Approved by',
             'regnumber' => 'Reg number', 'tire_id' => 'Tier', 'customerprofession_id' => 'Registration number',
             'renewal_window_start_date' => 'Subscription window start', 'renewal_window_end_date' => 'Subscription window end',
         ];
@@ -212,6 +215,13 @@ class Datasets
                 $row[] = (string) $value;
             }
             $rows[] = $row;
+        }
+
+        if ($key === 'otherservices') {
+            $codes = DB::table('sage_item_codes')->where('kind', 'service')->pluck('item_code', 'otherservice_id');
+            $id = array_search('id', $columns, true);
+            $rows = array_map(fn ($row) => [...$row, (string) ($codes[$row[$id]] ?? '')], $rows);
+            $columns[] = 'sageitemcode';
         }
 
         return [array_map([self::class, 'heading'], $columns), $rows];
