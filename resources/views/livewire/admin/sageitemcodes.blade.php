@@ -22,14 +22,14 @@
                         <tr wire:key="item-{{ $line['key'] }}">
                             <td class="font-medium">{{ $line['title'] }}</td>
                             <td><x-input wire:model="edit.{{ $line['key'] }}.code" placeholder="Not set" class="input-sm" /></td>
-                            <td><x-input wire:model="edit.{{ $line['key'] }}.tax" placeholder="Sage default" class="input-sm" /></td>
+                            <td><x-input wire:model="edit.{{ $line['key'] }}.tax" placeholder="Same as default" class="input-sm" /></td>
                             <td class="text-right"><x-button label="Save" icon="o-check" class="btn-sm btn-primary" wire:click="save('{{ $line['kind'] }}', {{ $line['service'] ?? 'null' }})" spinner="save" /></td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
         </div>
-        <p class="text-xs opacity-60 mt-2">VAT code: leave empty to use the item's own VAT setting in Sage. The portal charges no VAT, so use Sage's exempt or zero-rated code if the item would add VAT.</p>
+        <p class="text-xs opacity-60 mt-2">VAT code: the portal charges no VAT, so enter Sage's exempt or zero-rated tax code on "Everything else (default)". It applies to every fee that has no VAT code of its own.</p>
     </x-card>
 
     <x-card title="Different item for a profession" subtitle="For example, each profession's annual subscription has its own income account in Sage." separator class="mt-5 border border-base-300">

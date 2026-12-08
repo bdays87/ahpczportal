@@ -154,6 +154,18 @@ class SageConnectorController extends Controller
         }
     }
 
+    /** What an invoice is for, e.g. "New Application: Clinical Scientist" or the name of the service. */
+    private function purpose(Invoice $invoice, array $item): string
+    {
+        if ($item['service']) {
+            return (string) (\App\Models\Otherservice::whereKey($item['service'])->value('name') ?: $invoice->description);
+        }
+        $fee = in_array($item['kind'], ['renewal', 'maintenance'], true) ? ($item['kind'] === 'renewal' ? 'Subscription' : 'Maintenance') : ($invoice->description ?: 'Service Fee');
+        $profession = $item['profession'] ? \App\Models\Profession::whereKey($item['profession'])->value('name') : null;
+
+        return $profession ? $fee.': '.$profession : $fee;
+    }
+
     /**
      * GET /api/connector/orders/pending
      *
@@ -192,7 +204,8 @@ class SageConnectorController extends Controller
                         'customerExternalId' => $profession->sage_customer_code,
                         'sageCustomerCode' => $profession->sage_customer_code,
                         'orderDate' => $invoice->created_at->toIso8601String(),
-                        'reference' => $invoice->invoice_number,
+                        // What was paid for, with the portal invoice number, so it can be read in Sage
+                        'reference' => mb_substr($invoice->invoice_number.' '.$this->purpose($invoice, $item), 0, 50),
                         'source' => $invoice->source,
                         'description' => $description,
                         'lines' => [[
@@ -204,7 +217,7 @@ class SageConnectorController extends Controller
                             'professionId' => $item['profession'],
                             'serviceId' => $item['service'],
                             'taxRateCode' => $item['tax'],
-                            'description' => $description,
+                            'description' => mb_substr($this->purpose($invoice, $item).' - '.$invoice->invoice_number, 0, 100),
                             'quantity' => 1,
                             'unitPrice' => (float) $invoice->amount,
                         ]],
