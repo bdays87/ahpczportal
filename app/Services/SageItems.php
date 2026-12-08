@@ -80,7 +80,7 @@ class SageItems
             ?? $find($kind, null, null)
             ?? $find('default', null, null);
 
-        return ['code' => $row?->item_code, 'tax' => $row?->tax_code, 'kind' => $kind, 'matched' => $row !== null,
+        return ['code' => $row?->item_code, 'tax' => $row?->tax_code ?: $find('default', null, null)?->tax_code, 'kind' => $kind, 'matched' => $row !== null,
             'label' => self::KINDS[$kind] ?? 'Service', 'profession' => $profession, 'service' => $service];
     }
 
