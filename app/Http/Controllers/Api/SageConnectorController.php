@@ -205,7 +205,7 @@ class SageConnectorController extends Controller
                         'sageCustomerCode' => $profession->sage_customer_code,
                         'orderDate' => $invoice->created_at->toIso8601String(),
                         // What was paid for, with the portal invoice number, so it can be read in Sage
-                        'reference' => mb_substr($invoice->invoice_number.' '.$this->purpose($invoice, $item), 0, 50),
+                        'reference' => rtrim(mb_substr($invoice->invoice_number.' '.$this->purpose($invoice, $item), 0, 40)), // Sage allows 40
                         'source' => $invoice->source,
                         'description' => $description,
                         'lines' => [[
