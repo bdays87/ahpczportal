@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Export\Datasets;
+use App\Support\Export\OtherserviceImport;
 use App\Support\Export\TableFile;
 use Illuminate\Http\Request;
 
@@ -25,7 +26,9 @@ class ExportController extends Controller
         $dataset = Datasets::all()[$key] ?? abort(404);
         abort_unless(isset($dataset['model']) && Datasets::allowed($dataset), 403);
 
-        return TableFile::download($dataset['title'].' import template', array_map([Datasets::class, 'heading'], $dataset['columns']), [], $format);
+        $rows = $key === 'otherservices' ? OtherserviceImport::templateRows($dataset['columns']) : [];
+
+        return TableFile::download($dataset['title'].' import template', array_map([Datasets::class, 'heading'], $dataset['columns']), $rows, $format);
     }
 
     /** The table the person is looking at, sent back by their browser. */
