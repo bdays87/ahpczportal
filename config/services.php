@@ -58,6 +58,9 @@ return [
         'api_key' => env('NHUME_API_KEY'),
         'base_url' => 'https://api.nhume.co.zw/api/v1',
         'sender'   => env('NHUME_SENDER', 'MLCSCZ'),
+        // The address emails are sent from; it must be a verified sender in Nhume
+        'from' => env('NHUME_FROM'),
+        'from_name' => env('NHUME_FROM_NAME', env('APP_NAME')),
     ],
 
     'sms_provider' => env('SMS_PROVIDER', 'esolutions'),
