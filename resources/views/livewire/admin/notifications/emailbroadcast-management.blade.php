@@ -392,9 +392,9 @@
     </div>
 
     {{-- View Campaign Modal --}}
-    <x-modal wire:model="viewCampaignModal" title="Campaign Details" box-class="max-w-4xl" wire:poll.5s>
+    <x-modal wire:model="viewCampaignModal" title="Campaign Details" box-class="max-w-4xl">
         @if($selectedCampaign)
-        <div class="space-y-4">
+        <div class="space-y-4" @if($selectedCampaign->status === 'SENDING') wire:poll.5s @endif>
             <div class="bg-base-200 p-4 rounded-box">
                 <h3 class="font-bold text-lg">{{ $selectedCampaign->campaign_name }}</h3>
                 <p class="text-sm text-gray-500 mt-1">
@@ -467,7 +467,16 @@
 
             {{-- Recipients Details --}}
             <div>
-                <h4 class="font-semibold mb-2">Recipients ({{ $selectedCampaign->recipients->count() }})</h4>
+                @php $shown = $modalRecipients->take($recipientLimit); @endphp
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h4 class="font-semibold">Recipients ({{ number_format($selectedCampaign->total_recipients) }})</h4>
+                    <div class="flex gap-2">
+                        <input type="text" wire:model.live.debounce.400ms="recipientSearch" placeholder="Search email or name" class="input input-bordered input-sm w-56" />
+                        <select wire:model.live="recipientStatus" class="select select-bordered select-sm">
+                            <option value="">All</option><option value="PENDING">Pending</option><option value="SENT">Sent</option><option value="FAILED">Failed</option>
+                        </select>
+                    </div>
+                </div>
                 <div class="overflow-x-auto max-h-64">
                     <table class="table table-sm">
                         <thead>
@@ -480,7 +489,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($selectedCampaign->recipients as $recipient)
+                            @foreach($shown as $recipient)
                             <tr>
                                 <td>{{ $recipient->email }}</td>
                                 <td>{{ $recipient->customer->name ?? 'N/A' }} {{ $recipient->customer->surname ?? '' }}</td>
@@ -507,6 +516,14 @@
                         </tbody>
                     </table>
                 </div>
+                @if($shown->isEmpty())
+                    <p class="text-sm text-gray-500 mt-2">No recipients match.</p>
+                @endif
+                @if($modalRecipients->count() > $recipientLimit)
+                    <div class="text-center mt-2">
+                        <x-button label="Show more" icon="o-chevron-down" class="btn-sm btn-outline" wire:click="showMoreRecipients" spinner="showMoreRecipients" />
+                    </div>
+                @endif
             </div>
         </div>
         @endif
