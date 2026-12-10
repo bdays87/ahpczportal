@@ -262,6 +262,31 @@ class EmailbroadcastManagement extends Component
         $this->viewCampaignModal = true;
     }
 
+    public function deleteCampaign($id): void
+    {
+        $response = $this->broadcastRepo->deleteCampaign($id);
+        if ($response['status'] === 'success') {
+            if ($this->selectedCampaign?->id == $id) {
+                $this->viewCampaignModal = false;
+                $this->selectedCampaign = null;
+            }
+            $this->success($response['message']);
+        } else {
+            $this->error($response['message']);
+        }
+    }
+
+    public function deleteRecipient($recipientId): void
+    {
+        $response = $this->broadcastRepo->deleteRecipient($this->selectedCampaign?->id, $recipientId);
+        if ($response['status'] === 'success') {
+            $this->selectedCampaign = $this->broadcastRepo->getCampaignById($this->selectedCampaign->id);
+            $this->success($response['message']);
+        } else {
+            $this->error($response['message']);
+        }
+    }
+
     public function sendCampaign($id): void
     {
         $campaign = $this->broadcastRepo->getCampaignById($id);

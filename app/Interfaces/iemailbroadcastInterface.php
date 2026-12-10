@@ -20,6 +20,10 @@ interface iemailbroadcastInterface
 
     public function getCampaignById($id);
 
+    public function deleteCampaign($id);
+
+    public function deleteRecipient($campaignId, $recipientId);
+
     public function getFilteredRecipients(array $filters);
 
     public function sendBroadcast($campaignId);

@@ -139,6 +139,54 @@ class _emailbroadcastRepository implements iemailbroadcastInterface
             ->findOrFail($id);
     }
 
+    /** Delete a campaign and its recipients. Credits it already used stay used, so the balance does not change. */
+    public function deleteCampaign($id)
+    {
+        $campaign = $this->emailbroadcast->find($id);
+        if (! $campaign) {
+            return ['status' => 'error', 'message' => 'Campaign not found'];
+        }
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($campaign) {
+            if ($campaign->credits_used > 0) {
+                $this->emailcredit->create([
+                    'credits' => -$campaign->credits_used, 'used_credits' => 0, 'remaining_credits' => 0, 'addedby' => Auth::id(),
+                    'description' => 'Used by deleted campaign: '.$campaign->campaign_name,
+                ]);
+            }
+            $campaign->recipients()->delete();
+            $campaign->delete();
+        });
+
+        return ['status' => 'success', 'message' => 'Campaign deleted'];
+    }
+
+    /** Remove a recipient that has not been emailed. Sent emails stay as a record. */
+    public function deleteRecipient($campaignId, $recipientId)
+    {
+        $campaign = $this->emailbroadcast->find($campaignId);
+        $recipient = $campaign?->recipients()->whereKey($recipientId)->first();
+        if (! $recipient) {
+            return ['status' => 'error', 'message' => 'Recipient not found'];
+        }
+        if ($recipient->status === 'SENT') {
+            return ['status' => 'error', 'message' => 'This email was already sent, so it stays in the record.'];
+        }
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($campaign, $recipient) {
+            if ($recipient->status === 'FAILED') {
+                $campaign->decrement('failed_count');
+            }
+            $recipient->delete();
+            $campaign->decrement('total_recipients');
+            if ($campaign->status === 'SENDING' && $campaign->recipients()->where('status', 'PENDING')->doesntExist()) {
+                $campaign->update(['status' => 'SENT']);
+            }
+        });
+
+        return ['status' => 'success', 'message' => 'Recipient removed'];
+    }
+
     public function getFilteredRecipients(array $filters)
     {
         $query = $this->customer->whereHas('customerprofessions');
@@ -187,6 +235,10 @@ class _emailbroadcastRepository implements iemailbroadcastInterface
 
     public function sendBroadcast($campaignId)
     {
+        $campaign = null;
+        if (! $this->emailbroadcast->whereKey($campaignId)->exists()) {
+            return ['status' => 'error', 'message' => 'Campaign no longer exists'];
+        }
         $campaign = $this->getCampaignById($campaignId);
         $provider = $campaign->provider ?? 'default';
 

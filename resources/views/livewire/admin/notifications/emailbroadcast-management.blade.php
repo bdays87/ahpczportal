@@ -132,6 +132,14 @@
                                             title="{{ $campaign->status == 'DRAFT' ? 'Send' : 'Resume sending' }}"
                                         />
                                         @endif
+                                        <x-button
+                                            icon="o-trash"
+                                            class="btn-xs btn-ghost text-error"
+                                            wire:click="deleteCampaign({{ $campaign->id }})"
+                                            wire:confirm="Delete this campaign and its {{ $campaign->total_recipients }} recipient(s)? Emails already sent cannot be recalled, and the credits they used stay used."
+                                            spinner
+                                            title="Delete campaign"
+                                        />
                                     </div>
                                 </td>
                             </tr>
@@ -166,7 +174,7 @@
                             <tr>
                                 <td>{{ $credit->created_at->format('M d, Y H:i') }}</td>
                                 <td>
-                                    <x-badge value="+{{ number_format($credit->credits) }}" class="badge-success" />
+                                    <x-badge value="{{ $credit->credits < 0 ? '-' : '+' }}{{ number_format(abs($credit->credits)) }}" class="{{ $credit->credits < 0 ? 'badge-warning' : 'badge-success' }}" />
                                 </td>
                                 <td>{{ $credit->description ?? 'N/A' }}</td>
                                 <td>{{ $credit->addedBy->name ?? 'N/A' }}</td>
@@ -468,6 +476,7 @@
                                 <th>Name</th>
                                 <th>Status</th>
                                 <th>Sent At</th>
+                                <th></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -485,6 +494,14 @@
                                     />
                                 </td>
                                 <td>{{ $recipient->sent_at?->format('M d, H:i') ?? '-' }}</td>
+                                <td>
+                                    @if($recipient->status !== 'SENT')
+                                        <x-button icon="o-trash" class="btn-xs btn-ghost text-error"
+                                            wire:click="deleteRecipient({{ $recipient->id }})"
+                                            wire:confirm="Remove {{ $recipient->email }} from this campaign?"
+                                            spinner title="Remove recipient" />
+                                    @endif
+                                </td>
                             </tr>
                             @endforeach
                         </tbody>
