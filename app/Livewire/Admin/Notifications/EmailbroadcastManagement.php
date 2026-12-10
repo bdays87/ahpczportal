@@ -69,7 +69,14 @@ class EmailbroadcastManagement extends Component
 
     public $viewCampaignModal = false;
 
-    public $selectedCampaign = null;
+    /** Only the id is kept: a campaign can have thousands of recipients, which must not travel with every request. */
+    public $selectedCampaignId = null;
+
+    public $recipientSearch = '';
+
+    public $recipientStatus = '';
+
+    public $recipientLimit = 100;
 
     public function boot(iemailbroadcastInterface $broadcastRepo): void
     {
@@ -258,7 +265,9 @@ class EmailbroadcastManagement extends Component
 
     public function viewCampaign($id): void
     {
-        $this->selectedCampaign = $this->broadcastRepo->getCampaignById($id);
+        $this->selectedCampaignId = (int) $id;
+        $this->reset('recipientSearch', 'recipientStatus');
+        $this->recipientLimit = 100;
         $this->viewCampaignModal = true;
     }
 
@@ -266,9 +275,9 @@ class EmailbroadcastManagement extends Component
     {
         $response = $this->broadcastRepo->deleteCampaign($id);
         if ($response['status'] === 'success') {
-            if ($this->selectedCampaign?->id == $id) {
+            if ($this->selectedCampaignId == $id) {
                 $this->viewCampaignModal = false;
-                $this->selectedCampaign = null;
+                $this->selectedCampaignId = null;
             }
             $this->success($response['message']);
         } else {
@@ -278,13 +287,49 @@ class EmailbroadcastManagement extends Component
 
     public function deleteRecipient($recipientId): void
     {
-        $response = $this->broadcastRepo->deleteRecipient($this->selectedCampaign?->id, $recipientId);
+        $response = $this->broadcastRepo->deleteRecipient($this->selectedCampaignId, $recipientId);
         if ($response['status'] === 'success') {
-            $this->selectedCampaign = $this->broadcastRepo->getCampaignById($this->selectedCampaign->id);
             $this->success($response['message']);
         } else {
             $this->error($response['message']);
         }
+    }
+
+    public function showMoreRecipients(): void
+    {
+        $this->recipientLimit += 200;
+    }
+
+    public function updatedRecipientSearch(): void
+    {
+        $this->recipientLimit = 100;
+    }
+
+    public function updatedRecipientStatus(): void
+    {
+        $this->recipientLimit = 100;
+    }
+
+    /** The campaign being viewed, without its recipients. */
+    public function getSelectedCampaignProperty()
+    {
+        return $this->selectedCampaignId ? \App\Models\Emailbroadcast::find($this->selectedCampaignId) : null;
+    }
+
+    /** One page of the viewed campaign's recipients, narrowed by the search and status. */
+    public function getModalRecipientsProperty()
+    {
+        if (! $this->selectedCampaignId) {
+            return collect();
+        }
+        $term = trim((string) $this->recipientSearch);
+
+        return \App\Models\Emailbroadcastrecipient::with('customer:id,name,surname')
+            ->where('emailbroadcast_id', $this->selectedCampaignId)
+            ->when($this->recipientStatus, fn ($q, $s) => $q->where('status', $s))
+            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('email', 'like', "%{$term}%")
+                ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$term}%")->orWhere('surname', 'like', "%{$term}%"))))
+            ->orderBy('id')->limit($this->recipientLimit + 1)->get();
     }
 
     public function sendCampaign($id): void
@@ -427,6 +472,8 @@ class EmailbroadcastManagement extends Component
             'remainingCredits' => $this->remainingCredits,
             'creditHistory' => $this->creditHistory,
             'recipientsCount' => $this->recipientsCount,
+            'selectedCampaign' => $this->selectedCampaign,
+            'modalRecipients' => $this->modalRecipients,
             'professions' => $this->professions,
             'registertypes' => $this->registertypes,
             'provinces' => $this->provinces,

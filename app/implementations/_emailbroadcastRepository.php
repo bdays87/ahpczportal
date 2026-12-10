@@ -127,7 +127,7 @@ class _emailbroadcastRepository implements iemailbroadcastInterface
             ->update(['status' => 'SENT']);
 
         return $this->emailbroadcast
-            ->with('creator', 'recipients')
+            ->with('creator')
             ->orderBy('created_at', 'desc')
             ->get();
     }
