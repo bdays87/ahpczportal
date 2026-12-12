@@ -22,6 +22,39 @@
         </a>
     @endif
 
+    @if(config('services.nhume.api_key'))
+        <x-card title="Nhume wallet" subtitle="Email credits left on Nhume" separator class="mt-5 border-2 border-gray-200" wire:init="loadWallet">
+            <x-slot:menu>
+                <x-button icon="o-arrow-path" class="btn-ghost btn-sm" wire:click="loadWallet(true)" spinner="loadWallet" tooltip="Refresh" />
+            </x-slot:menu>
+            @if($walletError)
+                <div class="text-error text-sm">{{ $walletError }}</div>
+            @elseif($wallet)
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="stats shadow">
+                        <div class="stat">
+                            <div class="stat-figure text-primary"><x-icon name="o-wallet" class="w-8 h-8" /></div>
+                            <div class="stat-title">Total</div>
+                            <div class="stat-value text-primary">{{ number_format($wallet['total']) }}</div>
+                            <div class="stat-desc">Credits remaining</div>
+                        </div>
+                    </div>
+                    @foreach($wallet['credits'] as $credit)
+                        <div class="stats shadow">
+                            <div class="stat">
+                                <div class="stat-title">{{ $credit['type'] }}</div>
+                                <div class="stat-value">{{ number_format($credit['remaining']) }}</div>
+                                <div class="stat-desc">Remaining</div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <div class="text-sm text-gray-500">Loading wallet…</div>
+            @endif
+        </x-card>
+    @endif
+
     {{-- Applications Statistics --}}
     <x-card title="Applications ({{ date('Y') }})" subtitle="Current year applications overview" separator class="mt-5 border-2 border-gray-200">
         <div class="grid grid-cols-1 md:grid-cols-5 gap-4">

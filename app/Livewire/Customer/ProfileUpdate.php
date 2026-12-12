@@ -125,17 +125,23 @@ class ProfileUpdate extends Component
 
     public function getnationalities()
     {
-        return $this->nationalityrepo->getAll('');
+        return \App\Support\Lookups::nationalities();
     }
 
+
+    /** A different province means the old city no longer applies. */
+    public function updatedProvinceId(): void
+    {
+        $this->city_id = null;
+    }
     public function getprovinces()
     {
-        return $this->provincerepo->getAll();
+        return \App\Support\Lookups::provinces();
     }
 
     public function getcities()
     {
-        return $this->cityrepo->getAll();
+        return \App\Support\Lookups::cities($this->province_id);
     }
 
     public function getemploymentstatuses()

@@ -865,7 +865,7 @@ class Checkcustomer extends Component
     public function getnationalities()
     {
         try {
-            return $this->nationalityrepo?->getAll(null) ?? collect();
+            return \App\Support\Lookups::nationalities();
         } catch (\Exception $e) {
             return collect();
         }
@@ -880,10 +880,16 @@ class Checkcustomer extends Component
         }
     }
 
+
+    /** A different province means the old city no longer applies. */
+    public function updatedProvinceId(): void
+    {
+        $this->city_id = null;
+    }
     public function getprovinces()
     {
         try {
-            return $this->provincerepo?->getAll() ?? collect();
+            return \App\Support\Lookups::provinces();
         } catch (\Exception $e) {
             return collect();
         }
@@ -892,7 +898,7 @@ class Checkcustomer extends Component
     public function getcities()
     {
         try {
-            return $this->cityrepo?->getAll() ?? collect();
+            return \App\Support\Lookups::cities($this->province_id);
         } catch (\Exception $e) {
             return collect();
         }

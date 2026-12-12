@@ -122,7 +122,7 @@ class Customers extends Component
 
     public function getnationalities()
     {
-        return $this->nationalityrepo->getAll(null);
+        return \App\Support\Lookups::nationalities();
     }
 
     public function getemploymentlocations()
@@ -130,14 +130,20 @@ class Customers extends Component
         return $this->employmentlocationrepo->getAll();
     }
 
+
+    /** A different province means the old city no longer applies. */
+    public function updatedProvinceId(): void
+    {
+        $this->city_id = null;
+    }
     public function getprovinces()
     {
-        return $this->provincerepo->getAll();
+        return \App\Support\Lookups::provinces();
     }
 
     public function getcities()
     {
-        return $this->cityrepo->getAll();
+        return \App\Support\Lookups::cities($this->province_id);
     }
 
     public function getemploymentstatuses()
@@ -147,11 +153,9 @@ class Customers extends Component
 
     public function getfiltercities()
     {
-        if ($this->filter_province_id) {
-            return $this->getcities()->where('province_id', $this->filter_province_id)->values();
-        }
-
-        return $this->getcities();
+        return $this->filter_province_id
+            ? \App\Support\Lookups::cities($this->filter_province_id)
+            : \App\Support\Lookups::allCities();
     }
 
     public function getprofessions()
