@@ -18,6 +18,44 @@ class Dashboard extends Component
         ];
     }
 
+    public bool $walletLoaded = false;
+
+    public ?array $wallet = null;
+
+    public ?string $walletError = null;
+
+    /** Read the Nhume wallet after the page shows, so a slow API never delays the dashboard. */
+    public function loadWallet(bool $fresh = false): void
+    {
+        $this->walletLoaded = true;
+        $this->wallet = null;
+        $this->walletError = null;
+
+        $nhume = app(\App\Services\Nhume::class);
+        if (empty(config('services.nhume.api_key'))) {
+            return;
+        }
+
+        try {
+            if ($fresh) {
+                \Illuminate\Support\Facades\Cache::forget('nhume.wallet');
+            }
+            $usage = \Illuminate\Support\Facades\Cache::remember('nhume.wallet', 300, fn () => $nhume->usage());
+
+            $credits = collect($usage['credits'] ?? [])->map(fn ($c) => [
+                'type' => ucfirst(strtolower((string) ($c['type'] ?? 'Credits'))),
+                'remaining' => (int) ($c['remaining'] ?? 0),
+            ])->values();
+
+            $this->wallet = [
+                'total' => (int) $credits->sum('remaining'),
+                'credits' => $credits->all(),
+            ];
+        } catch (\Throwable $e) {
+            $this->walletError = 'Could not read the Nhume wallet.';
+        }
+    }
+
     // Application Statistics
     public function getApplicationStatsProperty()
     {

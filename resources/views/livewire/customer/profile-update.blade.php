@@ -29,10 +29,10 @@
 
                 @if($nationality_id != 230)
                 <x-choices-offline single searchable clearable label="City" wire:model="city_id" :options="$cities" option-label="name" option-value="id" placeholder="Select City" disabled/>
-                <x-choices-offline single searchable clearable label="Province" wire:model="province_id" :options="$provinces" option-label="name" option-value="id" placeholder="Select Province" disabled/>
+                <x-choices-offline single searchable clearable label="Province" wire:model.live="province_id" :options="$provinces" option-label="name" option-value="id" placeholder="Select Province" disabled/>
                 @else
                 <x-choices-offline single searchable clearable label="City" wire:model="city_id" :options="$cities" option-label="name" option-value="id" placeholder="Select City"/>
-                <x-choices-offline single searchable clearable label="Province" wire:model="province_id" :options="$provinces" option-label="name" option-value="id" placeholder="Select Province"/>
+                <x-choices-offline single searchable clearable label="Province" wire:model.live="province_id" :options="$provinces" option-label="name" option-value="id" placeholder="Select Province"/>
                 @endif
                      
                 <x-input label="Address" wire:model="address" />
