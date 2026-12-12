@@ -13,6 +13,7 @@ class Emailbroadcast extends Model
         'provider',
         'filters',
         'attachments',
+        'links',
         'total_recipients',
         'sent_count',
         'failed_count',
@@ -24,6 +25,7 @@ class Emailbroadcast extends Model
     protected $casts = [
         'filters' => 'array',
         'attachments' => 'array',
+        'links' => 'array',
         'total_recipients' => 'integer',
         'sent_count' => 'integer',
         'failed_count' => 'integer',

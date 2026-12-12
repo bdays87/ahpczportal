@@ -472,5 +472,16 @@
             </div>
             </div>
         @endif
+
+        {{-- Always available: go back a step, or log out to carry on later / as someone else --}}
+        <div class="mt-6 flex items-center justify-between border-t border-base-300 pt-4">
+            @if($currentStep > 1)
+                <x-button label="Back" icon="o-arrow-left" class="btn-ghost" wire:click="goBack"
+                    wire:loading.attr="disabled" wire:target="register" />
+            @else
+                <span></span>
+            @endif
+            <x-button label="Log out" icon="o-power" class="btn-ghost text-error" wire:click="logout" wire:confirm="Log out? Your details so far are not saved." />
+        </div>
     </x-modal>
 </div>

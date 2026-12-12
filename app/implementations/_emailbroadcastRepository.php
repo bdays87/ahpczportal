@@ -233,6 +233,60 @@ class _emailbroadcastRepository implements iemailbroadcastInterface
         return $query->whereNotNull('email')->get();
     }
 
+    /**
+     * Branded HTML for a campaign. Links (Google Drive etc.) become buttons. Nhume cannot attach
+     * files, so for Nhume the uploaded files are added as download links (images are shown inline).
+     */
+    private function buildHtml(string $message, string $subject, array $attachments, array $links, string $provider): string
+    {
+        $items = [];
+        foreach ($links as $l) {
+            $url = $l['url'] ?? null;
+            if ($url && preg_match('#^https?://#i', $url)) {
+                $items[] = ['label' => $l['label'] ?: 'Open file', 'url' => $url, 'image' => false];
+            }
+        }
+        if ($provider === 'nhume') {
+            foreach ($attachments as $path) {
+                $items[] = [
+                    'label' => basename($path),
+                    'url' => url('storage/'.ltrim($path, '/')),
+                    'image' => (bool) preg_match('/\.(png|jpe?g|gif|webp)$/i', $path),
+                ];
+            }
+        }
+
+        $block = '';
+        foreach ($items as $i) {
+            $u = e($i['url']);
+            $block .= $i['image']
+                ? '<p><img src="'.$u.'" alt="'.e($i['label']).'" style="max-width:100%;height:auto;border-radius:6px"></p>'
+                : '<p><a href="'.$u.'" style="display:inline-block;background:#1d4ed8;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600">'.e($i['label']).'</a></p>';
+        }
+
+        return view('emails.broadcast', [
+            'content' => nl2br(e($message)).($block !== '' ? '<br><br>'.$block : ''),
+            'title' => $subject,
+        ])->render();
+    }
+
+    /** Send one test copy (no credits used, no recipients touched). */
+    public function sendTestEmail(string $to, string $subject, string $message, string $provider, array $attachments = [], array $links = [])
+    {
+        try {
+            $html = $this->buildHtml($message, '[TEST] '.$subject, $attachments, $links, $provider);
+            if ($provider === 'nhume') {
+                app(\App\Services\Nhume::class)->send($to, '[TEST] '.$subject, $html);
+            } else {
+                $this->sendViaSendGrid($to, '[TEST] '.$subject, $html, $attachments);
+            }
+
+            return ['status' => 'success', 'message' => 'Test email sent to '.$to];
+        } catch (\Throwable $e) {
+            return ['status' => 'error', 'message' => 'Test failed: '.$e->getMessage()];
+        }
+    }
+
     public function sendBroadcast($campaignId)
     {
         $campaign = null;
@@ -255,10 +309,7 @@ class _emailbroadcastRepository implements iemailbroadcastInterface
         }
 
         // Wrap the message in the branded HTML email template.
-        $html = view('emails.broadcast', [
-            'content' => nl2br(e($campaign->message)),
-            'title' => $campaign->subject,
-        ])->render();
+        $html = $this->buildHtml((string) $campaign->message, (string) $campaign->subject, (array) $campaign->attachments, (array) $campaign->links, $provider);
 
         $nhume = $provider === 'nhume' ? app(\App\Services\Nhume::class) : null;
 
@@ -274,7 +325,7 @@ class _emailbroadcastRepository implements iemailbroadcastInterface
         foreach ($pendingRecipients as $recipient) {
             try {
                 if ($provider === 'nhume') {
-                    // Nhume does not support attachments.
+                    // Nhume cannot attach files; they were added to the email as links.
                     $nhume->send($recipient->email, $campaign->subject, $html);
                 } else {
                     $this->sendViaSendGrid($recipient->email, $campaign->subject, $html, $campaign->attachments);

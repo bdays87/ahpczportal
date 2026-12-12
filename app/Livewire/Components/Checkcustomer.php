@@ -241,6 +241,26 @@ class Checkcustomer extends Component
         $this->historicalPhone = $user->phone ?? '';
     }
 
+    /** Leave without finishing, so the portal can be used for someone else or resumed later. */
+    public function logout()
+    {
+        \Illuminate\Support\Facades\Auth::logout();
+        session()->invalidate();
+        session()->regenerateToken();
+
+        return $this->redirect(route('login'), navigate: false);
+    }
+
+    /** Step back without losing the session; used by the Back button in the registration modal. */
+    public function goBack(): void
+    {
+        $this->currentStep = match ((int) $this->currentStep) {
+            5 => ((int) $this->hasValidCertificate === 0 ? 1 : 2),
+            4, 3 => 2,
+            default => 1,
+        };
+    }
+
     // Step 1: Handle valid certificate response
     public function setHasValidCertificate($value)
     {
