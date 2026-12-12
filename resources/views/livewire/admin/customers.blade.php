@@ -31,11 +31,7 @@
                     :options="[['id'=>'MALE','name'=>'Male'], ['id'=>'FEMALE','name'=>'Female']]"
                     option-label="name" option-value="id" placeholder="All Genders" icon="o-user" />
 
-                <x-select wire:model.live="filter_province_id" label="Province" :options="$provinces"
-                    option-label="name" option-value="id" placeholder="All Provinces" icon="o-map-pin" />
-
-                <x-select wire:model.live="filter_city_id" label="City" :options="$filtercities"
-                    option-label="name" option-value="id" placeholder="All Cities" icon="o-map" />
+                <x-geo-picker :live="true" :all="true" province="filter_province_id" city="filter_city_id" />
 
                 <x-select wire:model.live="filter_profession_id" label="Profession" :options="$professions"
                     option-label="name" option-value="id" placeholder="All Professions" icon="o-briefcase" />
@@ -183,16 +179,7 @@
             <x-select label="Marital Status" wire:model="maritalstatus" :options="[['id'=>'SINGLE','label'=>'Single'], ['id'=>'MARRIED','label'=>'Married'], ['id'=>'DIVORCED','label'=>'Divorced'], ['id'=>'WIDOWED','label'=>'Widowed']]" option-label="label" option-value="id" placeholder="Select Marital Status" />
             <x-select label="Identity Type" wire:model="identitytype" :options="[['id'=>'NATIONAL_ID','label'=>'National ID'], ['id'=>'PASSPORT','label'=>'Passport']]" option-label="label" option-value="id" placeholder="Select Identity Type" />
             <x-input label="Identity Number" wire:model="identitynumber" />
-            <x-select label="Nationality" wire:model.live="nationality_id" :options="$nationalities" option-label="name" option-value="id" placeholder="Select Nationality" />
-
-            @if($nationality_id !=230)
-            <x-select label="City" wire:model="city_id" :options="$cities" option-label="name" option-value="id" placeholder="Select City" disabled/>
-            <x-select label="Province" wire:model="province_id" :options="$provinces" option-label="name" option-value="id" placeholder="Select Province" disabled/>
-            @else
-            
-            <x-select label="Province" wire:model.live="province_id" :options="$provinces" option-label="name" option-value="id" placeholder="Select Province"/>
-            <x-select label="City" wire:model="city_id" :options="$cities->where('province_id', $province_id)" option-label="name" option-value="id" placeholder="Select City"/>
-            @endif
+            <x-geo-picker nationality="nationality_id" />
                  <x-select label="Employment Status" wire:model="employmentstatus_id" :options="$employmentstatuses" option-label="name" option-value="id" placeholder="Select Employment Status"/>
             <x-select label="Employment Location" wire:model="employmentlocation_id" :options="$employmentlocations" option-label="name" option-value="id" placeholder="Select Employment Location" />
             <div class="col-span-1">

@@ -63,32 +63,7 @@
                     />
                 </div>
 
-                {{-- Province --}}
-                <div>
-                    <x-select 
-                        wire:model.live="province_id" 
-                        label="Province" 
-                        :options="$provinces" 
-                        option-label="name" 
-                        option-value="id" 
-                        placeholder="All Provinces"
-                        icon="o-map-pin"
-                    />
-                </div>
-
-                {{-- City --}}
-                <div>
-                    <x-select 
-                        wire:model.live="city_id" 
-                        label="City" 
-                        :options="$cities" 
-                        option-label="name" 
-                        option-value="id" 
-                        placeholder="All Cities"
-                        icon="o-map"
-                    />
-                </div>
-
+                <x-geo-picker :live="true" :all="true" />
                 {{-- Gender --}}
                 <div>
                     <x-select 

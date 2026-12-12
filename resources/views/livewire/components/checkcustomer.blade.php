@@ -435,15 +435,7 @@
                     <x-select label="Marital Status" wire:model="maritalstatus" :options="[['id'=>'SINGLE','label'=>'Single'], ['id'=>'MARRIED','label'=>'Married'], ['id'=>'DIVORCED','label'=>'Divorced'], ['id'=>'WIDOWED','label'=>'Widowed']]" option-label="label" option-value="id" placeholder="Select Marital Status" />
                     <x-select label="Identity Type" wire:model="identitytype" :options="[['id'=>'NATIONAL_ID','label'=>'National ID'], ['id'=>'PASSPORT','label'=>'Passport']]" option-label="label" option-value="id" placeholder="Select Identity Type" />
                     <x-input label="Identity Number" wire:model="identitynumber" />
-                    <x-choices-offline single searchable clearable label="Nationality" wire:model.live="nationality_id" :options="$nationalities" option-label="name" option-value="id" placeholder="Select Nationality" />
-
-                    @if($nationality_id != 230)
-                        <x-choices-offline single searchable clearable label="City" wire:model="city_id" :options="$cities ?? []" option-label="name" option-value="id" placeholder="Select City" disabled/>
-                        <x-choices-offline single searchable clearable label="Province" wire:model="province_id" :options="$provinces ?? []" option-label="name" option-value="id" placeholder="Select Province" disabled/>
-                    @else
-                        <x-choices-offline single searchable clearable label="Province" wire:model.live="province_id" :options="$provinces ?? []" option-label="name" option-value="id" placeholder="Select Province"/>
-                        <x-choices-offline single searchable clearable label="City" wire:model.live="city_id" :options="($cities ?? collect())->where('province_id', $province_id ?? null)" option-label="name" option-value="id" placeholder="Select City"/>
-                    @endif
+                    <x-geo-picker nationality="nationality_id" />
                          
                     <x-input label="Address" wire:model="address" />
                     <x-input label="Place of Birth" wire:model="placeofbirth" />

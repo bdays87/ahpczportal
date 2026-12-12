@@ -325,20 +325,7 @@
                         placeholder="Search name, email..." 
                         icon="o-magnifying-glass"
                     />
-                    <x-select 
-                        wire:model.live="province_id" 
-                        :options="$provinces" 
-                        option-label="name" 
-                        option-value="id" 
-                        placeholder="All Provinces"
-                    />
-                    <x-select 
-                        wire:model.live="city_id" 
-                        :options="$cities" 
-                        option-label="name" 
-                        option-value="id" 
-                        placeholder="All Cities"
-                    />
+                    <x-geo-picker :live="true" :all="true" />
                 </div>
             </div>
 
