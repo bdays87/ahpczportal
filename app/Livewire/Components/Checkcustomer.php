@@ -953,14 +953,17 @@ class Checkcustomer extends Component
 
     public function render()
     {
+        // Only the historical-data step (4) shows these lists; loading them on every click made each step slow.
+        $historical = (int) $this->currentStep === 4;
+
         return view('livewire.components.checkcustomer', [
-            'nationalities' => $this->getnationalities(),
-            'provinces' => $this->getprovinces(),
-            'cities' => $this->getcities(),
-            'employmentstatuses' => $this->getemploymentstatuses(),
-            'employmentlocations' => $this->getemploymentlocations(),
-            'professions' => $this->getprofessions(),
-            'registertypes' => $this->getregistertypes(),
+            'nationalities' => $historical ? $this->getnationalities() : collect(),
+            'provinces' => collect(),
+            'cities' => collect(),
+            'employmentstatuses' => collect(),
+            'employmentlocations' => collect(),
+            'professions' => $historical ? \Illuminate\Support\Facades\Cache::remember('checkcustomer.professions', 300, fn () => $this->getprofessions()) : collect(),
+            'registertypes' => $historical ? \Illuminate\Support\Facades\Cache::remember('checkcustomer.registertypes', 300, fn () => $this->getregistertypes()) : collect(),
         ]);
     }
 }
