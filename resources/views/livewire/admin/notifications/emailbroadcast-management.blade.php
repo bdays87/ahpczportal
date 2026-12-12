@@ -330,25 +330,7 @@
                         icon="o-document-text"
                     />
                     
-                    <x-select 
-                        wire:model.live="filter_province_id" 
-                        label="Province" 
-                        :options="$provinces" 
-                        option-label="name" 
-                        option-value="id" 
-                        placeholder="All Provinces"
-                        icon="o-map-pin"
-                    />
-                    
-                    <x-select 
-                        wire:model.live="filter_city_id" 
-                        label="City" 
-                        :options="$cities" 
-                        option-label="name" 
-                        option-value="id" 
-                        placeholder="All Cities"
-                        icon="o-map"
-                    />
+                    <x-geo-picker :live="true" :all="true" province="filter_province_id" city="filter_city_id" />
                 </div>
 
                 <div class="mt-4">
