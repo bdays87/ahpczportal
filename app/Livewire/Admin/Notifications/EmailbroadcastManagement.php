@@ -43,6 +43,14 @@ class EmailbroadcastManagement extends Component
 
     public $uploaded_files = [];
 
+    // One per line: "Label | https://link" or just the link (Google Drive, OneDrive, ...)
+    public $campaign_links = '';
+
+    public $test_email = '';
+
+    // Where the uploaded files were saved, so a test and the real campaign share one copy.
+    public array $storedPaths = [];
+
     // Email service provider: 'default' (SendGrid/SMTP) or 'nhume'
     public $campaign_provider = 'default';
 
@@ -212,6 +220,73 @@ class EmailbroadcastManagement extends Component
         return array_values(array_unique($emails));
     }
 
+    /** Save the chosen files once (public disk) and return their paths. */
+    private function storeUploads(): array
+    {
+        if (empty($this->uploaded_files)) {
+            return [];
+        }
+        if (count($this->storedPaths) === count($this->uploaded_files)) {
+            return $this->storedPaths;
+        }
+        $this->storedPaths = [];
+        foreach ($this->uploaded_files as $file) {
+            $this->storedPaths[] = $file->store('email-attachments', 'public');
+        }
+
+        return $this->storedPaths;
+    }
+
+    public function updatedUploadedFiles(): void
+    {
+        $this->storedPaths = [];
+    }
+
+    /** @return array<int, array{label: string, url: string}> */
+    private function parseLinks(): array
+    {
+        $out = [];
+        foreach (preg_split('/\R/', (string) $this->campaign_links) as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+            [$label, $url] = str_contains($line, '|') ? array_map('trim', explode('|', $line, 2)) : ['', $line];
+            if (filter_var($url, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $url)) {
+                $out[] = ['label' => mb_substr($label, 0, 80), 'url' => $url];
+            }
+        }
+
+        return $out;
+    }
+
+    /** Send one copy to a single address so the email can be checked before the real send. */
+    public function sendTest(): void
+    {
+        $this->validate([
+            'test_email' => 'required|email',
+            'campaign_subject' => 'required|string|max:255',
+            'campaign_message' => 'required|string',
+            'campaign_provider' => 'required|in:default,nhume',
+            'uploaded_files.*' => 'nullable|file|mimes:pdf,ppt,pptx,doc,docx,png,jpg,jpeg|max:5120',
+        ], [
+            'test_email.required' => 'Enter the email address to send the test to.',
+            'campaign_subject.required' => 'Write the subject first.',
+            'campaign_message.required' => 'Write the message first.',
+        ]);
+
+        $result = $this->broadcastRepo->sendTestEmail(
+            $this->test_email,
+            $this->campaign_subject,
+            $this->campaign_message,
+            $this->campaign_provider,
+            $this->storeUploads(),
+            $this->parseLinks(),
+        );
+
+        $result['status'] === 'success' ? $this->success($result['message']) : $this->error($result['message']);
+    }
+
     public function createCampaign(): void
     {
         $this->validate([
@@ -225,13 +300,8 @@ class EmailbroadcastManagement extends Component
             'uploaded_files.*.mimes' => 'Allowed attachment types: pdf, ppt, pptx, doc, docx, png, jpg.',
         ]);
 
-        // Upload attachments to the public disk so the sender can read them locally.
-        $attachmentPaths = [];
-        if ($this->uploaded_files) {
-            foreach ($this->uploaded_files as $file) {
-                $attachmentPaths[] = $file->store('email-attachments', 'public');
-            }
-        }
+        $attachmentPaths = $this->storeUploads();
+        $links = $this->parseLinks();
 
         // Parse extra recipients from CSV (if provided).
         $csvEmails = $this->recipient_csv ? $this->parseCsvEmails($this->recipient_csv) : [];
@@ -243,10 +313,6 @@ class EmailbroadcastManagement extends Component
             return;
         }
 
-        if ($this->campaign_provider === 'nhume' && ! empty($attachmentPaths)) {
-            $this->warning('Note: Nhume does not support attachments — they will be ignored for this provider.');
-        }
-
         $campaign = $this->broadcastRepo->createCampaign([
             'campaign_name' => $this->campaign_name,
             'subject' => $this->campaign_subject,
@@ -255,6 +321,7 @@ class EmailbroadcastManagement extends Component
             'filters' => $this->filters(),
             'include_practitioners' => $practitioners,
             'attachments' => $attachmentPaths,
+            'links' => $links,
             'recipient_emails' => $csvEmails,
         ]);
 
@@ -453,6 +520,9 @@ class EmailbroadcastManagement extends Component
         $this->campaign_message = null;
         $this->campaign_provider = 'default';
         $this->uploaded_files = [];
+        $this->storedPaths = [];
+        $this->campaign_links = '';
+        $this->test_email = '';
         $this->recipient_csv = null;
         $this->nhumeCredits = null;
         $this->nhumeError = null;

@@ -28,6 +28,8 @@ interface iemailbroadcastInterface
 
     public function sendBroadcast($campaignId);
 
+    public function sendTestEmail(string $to, string $subject, string $message, string $provider, array $attachments = [], array $links = []);
+
     public function getCampaignStatistics($campaignId);
 
     public function sendSingleEmail($to, $subject, $message, $attachments = null);

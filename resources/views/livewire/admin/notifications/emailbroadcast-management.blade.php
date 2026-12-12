@@ -264,7 +264,7 @@
                 @endif
             </div>
             @if($campaign_provider === 'nhume')
-                <p class="text-xs text-amber-600">Nhume does not support attachments — use the Default provider if you need them. Your message is wrapped in the branded email template either way.</p>
+                <p class="text-xs text-amber-600">Nhume cannot attach files, so uploaded files are added to the email as download links (images show inside the email). Your message is wrapped in the branded email template either way.</p>
             @endif
 
             <x-textarea
@@ -291,6 +291,21 @@
                 <p x-show="uploading" class="text-sm text-blue-600 mt-1 flex items-center gap-1">
                     <span class="loading loading-spinner loading-xs"></span> Uploading attachment(s), please wait...
                 </p>
+            </div>
+
+            <x-textarea
+                wire:model="campaign_links"
+                label="Links instead of files (optional)"
+                placeholder="One per line, e.g.&#10;Registration form | https://drive.google.com/file/d/…/view&#10;https://drive.google.com/…"
+                hint="Upload to Google Drive, set sharing to “Anyone with the link”, and paste the link. Each link becomes a button in the email. Add a name before | if you like."
+                rows="3"
+            />
+
+            <div class="flex flex-wrap items-end gap-2 rounded-box border border-dashed border-base-300 p-3">
+                <div class="grow min-w-60">
+                    <x-input wire:model="test_email" type="email" label="Send a test first" placeholder="your@email.com" hint="Sends one copy with the files and links, using the provider chosen above. No credits are used." />
+                </div>
+                <x-button label="Send test" icon="o-paper-airplane" class="btn-outline" wire:click="sendTest" spinner="sendTest" />
             </div>
 
             <x-hr />
