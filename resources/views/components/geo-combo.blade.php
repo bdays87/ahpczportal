@@ -1,9 +1,9 @@
-@props(['label' => null, 'model', 'items', 'disabled' => 'false', 'placeholder' => 'Select', 'after' => '', 'clearable' => false])
+@props(['errorKey' => null, 'label' => null, 'model', 'items', 'disabled' => 'false', 'placeholder' => 'Select', 'after' => '', 'clearable' => false])
 {{-- Searchable dropdown that runs entirely in the browser. Lives inside an <x-geo-picker> scope. --}}
 <div class="fieldset py-0 relative" x-data="{ open: false, q: '' }"
      x-on:click.outside="open = false" x-on:keydown.escape="open = false">
     @if($label)<label class="fieldset-legend mb-0.5">{{ $label }}</label>@endif
-    <button type="button" class="select w-full text-left disabled:opacity-50 disabled:cursor-not-allowed"
+    <button type="button" class="select w-full text-left disabled:opacity-50 disabled:cursor-not-allowed @if($errorKey) @error($errorKey) border-error @enderror @endif"
             x-bind:disabled="{{ $disabled }}"
             x-on:click="open = !open; q = ''; $nextTick(() => $refs.search && $refs.search.focus())">
         <span class="truncate"
@@ -31,4 +31,5 @@
                 class="px-3 py-2 text-sm text-gray-500">No match</li>
         </ul>
     </div>
+    @if($errorKey)@error($errorKey)<div class="text-error text-sm mt-1">{{ $message }}</div>@enderror@endif
 </div>

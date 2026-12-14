@@ -759,6 +759,9 @@ class Checkcustomer extends Component
             $this->validate([
                 'province_id' => 'required',
                 'city_id' => 'required',
+            ], [
+                'province_id.required' => 'Please select your province.',
+                'city_id.required' => 'Please select your city.',
             ]);
             if ($this->identitytype == 'NATIONAL_ID') {
                 $result = preg_match('/[0-9]{8,9}[a-z,A-Z][0-9]{2}/i', $this->identitynumber);
@@ -770,6 +773,7 @@ class Checkcustomer extends Component
             }
         }
 
+        $startedAt = microtime(true);
         try {
             $customer = $user->customer?->customer ?? null;
 
@@ -833,6 +837,8 @@ class Checkcustomer extends Component
                 ]);
             }
 
+            \Illuminate\Support\Facades\Log::info('Customer registration saved in '.round((microtime(true) - $startedAt) * 1000).' ms', ['user' => $user->id, 'status' => $response['status'] ?? null]);
+
             if (isset($response['status']) && $response['status'] == 'success') {
                 $this->modal = false;
                 $this->success($response['message'] ?? 'Registration completed successfully.');
@@ -841,7 +847,8 @@ class Checkcustomer extends Component
             } else {
                 $this->error($response['message'] ?? 'An error occurred during registration. Please try again.');
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Customer registration failed: '.$e->getMessage(), ['user' => $user->id, 'ms' => round((microtime(true) - $startedAt) * 1000)]);
             $this->error('An error occurred while processing your registration. Please try again.');
         }
     }
@@ -953,14 +960,17 @@ class Checkcustomer extends Component
 
     public function render()
     {
+        // Only the historical-data step (4) shows these lists; loading them on every click made each step slow.
+        $historical = (int) $this->currentStep === 4;
+
         return view('livewire.components.checkcustomer', [
-            'nationalities' => $this->getnationalities(),
-            'provinces' => $this->getprovinces(),
-            'cities' => $this->getcities(),
-            'employmentstatuses' => $this->getemploymentstatuses(),
-            'employmentlocations' => $this->getemploymentlocations(),
-            'professions' => $this->getprofessions(),
-            'registertypes' => $this->getregistertypes(),
+            'nationalities' => $historical ? $this->getnationalities() : collect(),
+            'provinces' => collect(),
+            'cities' => collect(),
+            'employmentstatuses' => collect(),
+            'employmentlocations' => collect(),
+            'professions' => $historical ? \Illuminate\Support\Facades\Cache::remember('checkcustomer.professions', 300, fn () => $this->getprofessions()) : collect(),
+            'registertypes' => $historical ? \Illuminate\Support\Facades\Cache::remember('checkcustomer.registertypes', 300, fn () => $this->getregistertypes()) : collect(),
         ]);
     }
 }

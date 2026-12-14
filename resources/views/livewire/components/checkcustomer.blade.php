@@ -133,8 +133,8 @@
             <div class="space-y-4">
                 <p class="text-lg font-semibold">Do you have a valid registration certificate?</p>
                 <div class="flex gap-4">
-                    <x-button label="Yes" wire:click="setHasValidCertificate(1)" class="btn-primary" />
-                    <x-button label="No" wire:click="setHasValidCertificate(0)" class="btn-secondary" />
+                    <x-button label="Yes, I have a certificate" icon="o-check-circle" wire:click="setHasValidCertificate(1)" class="btn-success text-white" spinner="setHasValidCertificate" wire:loading.attr="disabled" wire:target="setHasValidCertificate" />
+                    <x-button label="No, I am registering for the first time" icon="o-user-plus" wire:click="setHasValidCertificate(0)" class="btn-outline btn-primary" spinner="setHasValidCertificate" wire:loading.attr="disabled" wire:target="setHasValidCertificate" />
                 </div>
             </div>
         @endif
@@ -444,12 +444,9 @@
                     <x-input label="Profile Picture" wire:model="profile" type="file" accept="image/*" />
                 </div>
                 <x-slot:actions>
-                    <x-button label="Submit" type="submit" class="btn-primary" spinner="register"
+                    <x-button label="Submit registration" icon="o-check" type="submit" class="btn-success text-white" spinner="register"
                         wire:loading.attr="disabled" wire:target="register"
                         x-bind:disabled="typeof uploading !== 'undefined' && uploading" />
-                    @if($hasValidCertificate === 0)
-                        <x-button label="Back" wire:click="$set('currentStep', 1)" class="btn-secondary" />
-                    @endif
                 </x-slot:actions>
             </x-form>
             </div>
@@ -476,7 +473,7 @@
         {{-- Always available: go back a step, or log out to carry on later / as someone else --}}
         <div class="mt-6 flex items-center justify-between border-t border-base-300 pt-4">
             @if($currentStep > 1)
-                <x-button label="Back" icon="o-arrow-left" class="btn-ghost" wire:click="goBack"
+                <x-button label="Back" icon="o-arrow-left" class="btn-outline" wire:click="goBack" spinner="goBack"
                     wire:loading.attr="disabled" wire:target="register" />
             @else
                 <span></span>

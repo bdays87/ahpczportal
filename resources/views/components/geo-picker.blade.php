@@ -25,10 +25,10 @@
         get cities() { return this.prov ? this.allCities.filter(c => String(c.p) === String(this.prov)) : {{ $all ? 'this.allCities' : '[]' }}; },
      }">
     @if($nationality)
-        <x-geo-combo label="Nationality" model="nat" items="nationalities" placeholder="Select Nationality" />
+        <x-geo-combo :error-key="$nationality" label="Nationality" model="nat" items="nationalities" placeholder="Select Nationality" />
     @endif
-    <x-geo-combo label="Province" model="prov" items="provinces" disabled="!local"
+    <x-geo-combo :error-key="$province" label="Province" model="prov" items="provinces" disabled="!local"
                  :placeholder="$all ? 'All Provinces' : 'Select Province'" :clearable="$all" after="city = null" />
-    <x-geo-combo label="City" model="city" items="cities" disabled="!local || (!prov && {{ $all ? 'false' : 'true' }})"
+    <x-geo-combo :error-key="$city" label="City" model="city" items="cities" disabled="!local || (!prov && {{ $all ? 'false' : 'true' }})"
                  :placeholder="$all ? 'All Cities' : 'Select City'" :clearable="$all" />
 </div>
