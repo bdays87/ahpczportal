@@ -759,6 +759,9 @@ class Checkcustomer extends Component
             $this->validate([
                 'province_id' => 'required',
                 'city_id' => 'required',
+            ], [
+                'province_id.required' => 'Please select your province.',
+                'city_id.required' => 'Please select your city.',
             ]);
             if ($this->identitytype == 'NATIONAL_ID') {
                 $result = preg_match('/[0-9]{8,9}[a-z,A-Z][0-9]{2}/i', $this->identitynumber);
@@ -770,6 +773,7 @@ class Checkcustomer extends Component
             }
         }
 
+        $startedAt = microtime(true);
         try {
             $customer = $user->customer?->customer ?? null;
 
@@ -833,6 +837,8 @@ class Checkcustomer extends Component
                 ]);
             }
 
+            \Illuminate\Support\Facades\Log::info('Customer registration saved in '.round((microtime(true) - $startedAt) * 1000).' ms', ['user' => $user->id, 'status' => $response['status'] ?? null]);
+
             if (isset($response['status']) && $response['status'] == 'success') {
                 $this->modal = false;
                 $this->success($response['message'] ?? 'Registration completed successfully.');
@@ -841,7 +847,8 @@ class Checkcustomer extends Component
             } else {
                 $this->error($response['message'] ?? 'An error occurred during registration. Please try again.');
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Customer registration failed: '.$e->getMessage(), ['user' => $user->id, 'ms' => round((microtime(true) - $startedAt) * 1000)]);
             $this->error('An error occurred while processing your registration. Please try again.');
         }
     }
