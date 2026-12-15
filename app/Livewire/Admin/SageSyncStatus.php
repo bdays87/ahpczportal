@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Http\Middleware\VerifySageConnectorApiKey;
 use App\Models\Customerprofession;
 use App\Models\Invoice;
+use App\Models\Receipt;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Component;
@@ -45,7 +46,7 @@ class SageSyncStatus extends Component
 
     public function setTab($tab)
     {
-        $this->activeTab = $tab === 'invoices' ? 'invoices' : 'customers';
+        $this->activeTab = in_array($tab, ['invoices', 'receipts'], true) ? $tab : 'customers';
         $this->resetPage();
     }
 
@@ -118,6 +119,41 @@ class SageSyncStatus extends Component
         $this->queued((string) $invoice->sageAccount()?->sage_customer_code);
     }
 
+    /** Why a receipt cannot go to Sage yet, or null when ready. */
+    public function receiptProblem(Receipt $receipt): ?string
+    {
+        $invoice = $receipt->invoice;
+        if (! $invoice || $invoice->status !== 'PAID') {
+            return 'Invoice is not paid yet';
+        }
+        if ($invoice->sage_sync_status !== 'SYNCED' || ! $invoice->sage_invoice_number) {
+            return 'Waiting for its invoice to reach Sage';
+        }
+
+        return null;
+    }
+
+    public function sendReceipt($receiptId)
+    {
+        $receipt = Receipt::with('invoice')->find($receiptId);
+        if (! $receipt) {
+            return;
+        }
+        if ($receipt->sage_sync_status === 'SYNCED') {
+            $this->error('This receipt is already in Sage.');
+
+            return;
+        }
+        if ($problem = $this->receiptProblem($receipt)) {
+            $this->error($problem.'.');
+
+            return;
+        }
+
+        $receipt->forceFill(['sage_sync_status' => 'PENDING', 'sage_sync_error' => null])->save();
+        $this->success('Queued. It should reach Sage within about a minute.');
+    }
+
     private function queued(string ...$codes): void
     {
         $test = $this->connection()['codes'];
@@ -132,9 +168,11 @@ class SageSyncStatus extends Component
 
     public function retryAllFailed()
     {
-        $query = $this->activeTab === 'customers'
-            ? Customerprofession::where('sage_sync_status', 'FAILED')
-            : Invoice::where('status', 'PAID')->where('sage_sync_status', 'FAILED');
+        $query = match ($this->activeTab) {
+            'customers' => Customerprofession::where('sage_sync_status', 'FAILED'),
+            'receipts' => Receipt::where('sage_sync_status', 'FAILED'),
+            default => Invoice::where('status', 'PAID')->where('sage_sync_status', 'FAILED'),
+        };
 
         $count = $query->update(['sage_sync_status' => 'PENDING', 'sage_sync_error' => null]);
 
@@ -295,6 +333,26 @@ class SageSyncStatus extends Component
         return $this->applyFilter($query)->orderByDesc('updated_at')->orderByDesc('id')->paginate(15);
     }
 
+    private function receipts()
+    {
+        $search = trim($this->search);
+
+        $query = Receipt::with(['customer', 'currency', 'invoice', 'suspense'])
+            ->whereHas('invoice', fn ($i) => $i->where('status', 'PAID'))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($w) use ($search) {
+                    $w->where('receipt_number', 'like', "%{$search}%")
+                        ->orWhere('sage_receipt_number', 'like', "%{$search}%")
+                        ->orWhereHas('invoice', fn ($i) => $i->where('invoice_number', 'like', "%{$search}%")
+                            ->orWhere('sage_invoice_number', 'like', "%{$search}%"))
+                        ->orWhereHas('customer', fn ($c) => $c->where('regnumber', 'like', "%{$search}%")
+                            ->orWhereRaw("CONCAT_WS(' ', name, surname) like ?", ["%{$search}%"]));
+                });
+            });
+
+        return $this->applyFilter($query)->orderByDesc('updated_at')->orderByDesc('id')->paginate(15);
+    }
+
     public function render()
     {
         $count = fn ($query) => [
@@ -308,8 +366,13 @@ class SageSyncStatus extends Component
             'stats' => [
                 'customers' => $count(Customerprofession::query()),
                 'invoices' => $count(Invoice::where('status', 'PAID')),
+                'receipts' => $count(Receipt::whereHas('invoice', fn ($i) => $i->where('status', 'PAID'))),
             ],
-            'rows' => $this->activeTab === 'customers' ? $this->customers() : $this->invoices(),
+            'rows' => match ($this->activeTab) {
+                'customers' => $this->customers(),
+                'receipts' => $this->receipts(),
+                default => $this->invoices(),
+            },
             'unsent' => $this->activeTab === 'customers' ? $this->unsentCustomers()->count() : 0,
         ]);
     }

@@ -28,8 +28,8 @@
         for an older record, or to try a failed one again. This page refreshes by itself.
     </p>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
-        @foreach(['customers' => 'Customers', 'invoices' => 'Paid invoices'] as $key => $label)
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">
+        @foreach(['customers' => 'Customers', 'invoices' => 'Paid invoices', 'receipts' => 'Receipts'] as $key => $label)
             <x-card title="{{ $label }}" class="border border-gray-200">
                 <div class="flex gap-6">
                     <div><div class="text-2xl font-bold text-green-600">{{ $stats[$key]['synced'] }}</div><div class="text-xs text-gray-500">In Sage</div></div>
@@ -45,6 +45,7 @@
             <div class="flex gap-2">
                 <x-button label="Customers" class="btn-sm {{ $activeTab === 'customers' ? 'btn-primary' : 'btn-outline' }}" wire:click="setTab('customers')" />
                 <x-button label="Paid invoices" class="btn-sm {{ $activeTab === 'invoices' ? 'btn-primary' : 'btn-outline' }}" wire:click="setTab('invoices')" />
+                <x-button label="Receipts" class="btn-sm {{ $activeTab === 'receipts' ? 'btn-primary' : 'btn-outline' }}" wire:click="setTab('receipts')" />
             </div>
             @if($activeTab === 'customers' && $unsent > 0)
                 <x-button label="Send all ({{ $unsent }})" icon="o-paper-airplane" class="btn-sm btn-primary"
@@ -59,7 +60,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mt-3">
             <div class="md:col-span-3">
-                <x-input placeholder="{{ $activeTab === 'customers' ? 'Search name or registration number' : 'Search invoice number, name or registration number' }}"
+                <x-input placeholder="{{ $activeTab === 'customers' ? 'Search name or registration number' : ($activeTab === 'receipts' ? 'Search receipt number, invoice number or name' : 'Search invoice number, name or registration number') }}"
                     wire:model.live.debounce.400ms="search" icon="o-magnifying-glass" />
             </div>
             <select class="select select-bordered w-full" wire:change="setFilter($event.target.value)">
@@ -75,6 +76,8 @@
                     <tr>
                         @if($activeTab === 'customers')
                             <th>Registration no.</th><th>Name</th><th>Profession</th>
+                        @elseif($activeTab === 'receipts')
+                            <th>Receipt</th><th>Invoice</th><th>Amount</th>
                         @else
                             <th>Invoice</th><th>Customer</th><th>Amount</th>
                         @endif
@@ -86,13 +89,24 @@
                         @php
                             $isCustomer = $activeTab === 'customers';
                             $status = $row->sage_sync_status;
-                            $problem = $status === 'SYNCED' ? null : ($isCustomer ? $this->customerProblem($row) : $this->invoiceProblem($row));
+                            $isReceipt = $activeTab === 'receipts';
+                            $problem = $status === 'SYNCED' ? null : ($isCustomer ? $this->customerProblem($row) : ($isReceipt ? $this->receiptProblem($row) : $this->invoiceProblem($row)));
                         @endphp
                         <tr wire:key="{{ $activeTab }}-{{ $row->id }}">
                             @if($isCustomer)
                                 <td class="font-mono text-sm">{{ $row->registrationnumber ?: '—' }}</td>
                                 <td>{{ trim(($row->customer->name ?? '').' '.($row->customer->surname ?? '')) }}</td>
                                 <td>{{ $row->profession->name ?? '—' }}</td>
+                            @elseif($isReceipt)
+                                <td class="font-mono text-sm">
+                                    {{ $row->receipt_number }}
+                                    <div class="text-xs text-gray-500 font-sans">{{ trim(($row->customer->name ?? '').' '.($row->customer->surname ?? '')) }}</div>
+                                    <div class="text-xs text-gray-500 font-sans">{{ $row->suspense ? strtoupper($row->suspense->source) : '' }}</div>
+                                </td>
+                                <td class="font-mono text-sm">{{ $row->invoice->invoice_number ?? '—' }}
+                                    <div class="text-xs text-gray-500">Sage: {{ $row->invoice->sage_invoice_number ?? 'not yet' }}</div>
+                                </td>
+                                <td>{{ $row->currency->name ?? '' }} {{ number_format((float) $row->amount, 2) }}</td>
                             @else
                                 <td class="font-mono text-sm">
                                     {{ $row->invoice_number }}
@@ -107,7 +121,7 @@
                                 @if($status === 'SYNCED')
                                     <x-badge value="In Sage" class="badge-success" />
                                     <div class="text-xs text-gray-500">
-                                        {{ $isCustomer ? $row->sage_customer_code : $row->sage_invoice_number }}
+                                        {{ $isCustomer ? $row->sage_customer_code : ($isReceipt ? $row->sage_receipt_number : $row->sage_invoice_number) }}
                                         @if($row->sage_synced_at) · {{ \Carbon\Carbon::parse($row->sage_synced_at)->diffForHumans() }} @endif
                                     </div>
                                 @elseif($status === 'FAILED')
@@ -126,7 +140,7 @@
                                 @if($status !== 'SYNCED' && $status !== 'PENDING' && ! $problem)
                                     <x-button label="{{ $status === 'FAILED' ? 'Try again' : 'Send to Sage' }}" icon="o-arrow-up-tray"
                                         class="btn-xs btn-primary"
-                                        wire:click="{{ $isCustomer ? 'sendCustomer' : 'sendInvoice' }}({{ $row->id }})" spinner />
+                                        wire:click="{{ $isCustomer ? 'sendCustomer' : ($isReceipt ? 'sendReceipt' : 'sendInvoice') }}({{ $row->id }})" spinner />
                                 @endif
                             </td>
                         </tr>
