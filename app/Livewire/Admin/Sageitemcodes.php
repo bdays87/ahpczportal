@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\Otherservice;
 use App\Models\Profession;
+use App\Models\SageCashAccount;
 use App\Models\SageItemCode;
 use App\Services\SageItems;
 use Livewire\Component;
@@ -24,6 +25,15 @@ class Sageitemcodes extends Component
     public $overrideCode = '';
 
     public $overrideTax = '';
+
+    // Cash account for receipts
+    public $cashCurrency = '';
+
+    public $cashMethod = '';
+
+    public $cashAccount = '';
+
+    public $cashCode = 'PM';
 
     public $breadcrumbs = [];
 
@@ -105,6 +115,29 @@ class Sageitemcodes extends Component
         $this->success('Removed.');
     }
 
+    public function addCash()
+    {
+        abort_unless(self::allowed('modify'), 403);
+        $this->validate([
+            'cashAccount' => 'required|string|max:60',
+            'cashCode' => 'required|string|max:20',
+        ], ['cashAccount.required' => 'Type the Sage cash account code.', 'cashCode.required' => 'Type the receipt transaction code (usually PM).']);
+
+        SageCashAccount::updateOrCreate(
+            ['currency' => strtoupper(trim((string) $this->cashCurrency)) ?: null, 'method' => strtoupper(trim((string) $this->cashMethod)) ?: null],
+            ['account_code' => $this->clean($this->cashAccount, 60), 'transaction_code' => strtoupper($this->clean($this->cashCode, 20))]);
+        $this->reset(['cashAccount']);
+        $this->cashCode = 'PM';
+        $this->success('Saved. Receipts waiting for this account will go to Sage within about a minute.');
+    }
+
+    public function removeCash($id)
+    {
+        abort_unless(self::allowed('modify'), 403);
+        SageCashAccount::whereKey($id)->delete();
+        $this->success('Removed.');
+    }
+
     public function render()
     {
         abort_unless(self::allowed(), 403);
@@ -114,6 +147,11 @@ class Sageitemcodes extends Component
             'services' => Otherservice::orderBy('name')->get(['id', 'name']),
             'overrides' => SageItemCode::with('profession')->whereNotNull('profession_id')->orderBy('kind')->orderBy('profession_id')->get(),
             'professions' => Profession::orderBy('name')->get(['id', 'name']),
+            'cashAccounts' => SageCashAccount::orderBy('currency')->orderBy('method')->get(),
+            'currencies' => \App\Models\Currency::orderBy('name')->pluck('name')->map(fn ($n) => strtoupper($n))->unique()->values(),
+            'methods' => collect(['BANK', 'PAYNOW', 'CASH', 'MANUAL'])
+                ->merge(\App\Models\Suspense::query()->distinct()->pluck('source')->map(fn ($m) => strtoupper((string) $m)))
+                ->filter()->unique()->values(),
         ]);
     }
 }

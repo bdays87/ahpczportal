@@ -61,4 +61,35 @@
             </table>
         </div>
     </x-card>
+
+    <x-card title="Cash accounts for receipts" subtitle="Where each receipt is posted in Sage: the cashbook account and the receipt code. The most specific row wins: currency + how it was paid, then currency, then how it was paid, then Any." separator class="mt-5 border border-base-300">
+        <x-alert class="alert-info text-sm mb-4" icon="o-information-circle"
+            title="Type the account exactly as Sage lists it (for example 8400/801/086) and the receipt code (usually PM). A paid invoice is not receipted in Sage until a row matches it; until then the Sage Sync page says which account is missing." />
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-2 items-end">
+            <x-select label="Currency" wire:model="cashCurrency" :options="$currencies->map(fn ($c) => ['id' => $c, 'name' => $c])->all()" option-label="name" option-value="id" placeholder="Any" placeholder-value="" />
+            <x-select label="Paid by" wire:model="cashMethod" :options="$methods->map(fn ($m) => ['id' => $m, 'name' => $m])->all()" option-label="name" option-value="id" placeholder="Any" placeholder-value="" />
+            <x-input label="Sage cash account" wire:model="cashAccount" placeholder="8400/801/086" />
+            <x-input label="Receipt code" wire:model="cashCode" />
+            <x-button label="Add" icon="o-plus" class="btn-primary" wire:click="addCash" spinner="addCash" />
+        </div>
+
+        <div class="overflow-x-auto mt-4">
+            <table class="table table-sm table-zebra">
+                <thead><tr><th>Currency</th><th>Paid by</th><th>Sage account</th><th>Code</th><th></th></tr></thead>
+                <tbody>
+                    @forelse($cashAccounts as $c)
+                        <tr wire:key="cash-{{ $c->id }}">
+                            <td>{{ $c->currency ?: 'Any' }}</td>
+                            <td>{{ $c->method ?: 'Any' }}</td>
+                            <td class="font-mono">{{ $c->account_code }}</td>
+                            <td class="font-mono">{{ $c->transaction_code }}</td>
+                            <td class="text-right"><x-button icon="o-trash" class="btn-xs btn-error btn-outline" wire:click="removeCash({{ $c->id }})" wire:confirm="Remove this cash account?" /></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="text-center opacity-60">None yet. Receipts cannot be posted to Sage until at least one row is added.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </x-card>
 </div>
