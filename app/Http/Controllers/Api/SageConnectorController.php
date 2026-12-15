@@ -11,6 +11,7 @@ use App\Models\Receipt;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
@@ -284,11 +285,17 @@ class SageConnectorController extends Controller
 
                     $method = $receipt->suspense ? strtoupper((string) $receipt->suspense->source) : null;
                     $currency = strtoupper((string) ($receipt->currency->name ?? ''));
-                    $cash = \App\Models\SageCashAccount::resolve($currency, $method);
+                    // For bank money, which bank it came through (First Capital, NMB, ...)
+                    $bankId = null;
+                    if ($method === 'BANK') {
+                        $bankId = Banktransaction::whereKey($receipt->suspense->source_id)->value('bank_id');
+                    }
+                    $cash = \App\Models\SageCashAccount::resolve($currency, $method, $bankId ? (int) $bankId : null);
 
                     if (! $cash) {
                         // Finance has not said which Sage cash account this money goes to. Say so on the receipt and hold it back.
-                        $why = 'No Sage cash account is set for '.($currency ?: 'this currency').($method ? ' / '.$method : '').'. Add it under Sage items.';
+                        $bankName = $bankId ? \App\Models\Bank::whereKey($bankId)->value('name') : null;
+                        $why = 'No Sage cash account is set for '.($currency ?: 'this currency').($bankName ? ' / '.$bankName : ($method ? ' / '.$method : '')).'. Add it under Sage items.';
                         if ($receipt->sage_sync_error !== $why) {
                             $receipt->forceFill(['sage_sync_status' => 'FAILED', 'sage_sync_error' => $why, 'sage_synced_at' => now()->subHours(1)])->save();
                         }
@@ -343,6 +350,33 @@ class SageConnectorController extends Controller
      *
      * Receives acknowledgment of sync success/failure from Sage.
      */
+    /** POST /api/connector/cashbook-accounts: remember Sage's cashbook accounts and receipt codes for the Sage items page. */
+    public function receiveCashbookAccounts(Request $request)
+    {
+        $accounts = collect($request->input('accounts', []))
+            ->filter(fn ($a) => is_array($a) && trim((string) ($a['code'] ?? '')) !== '')
+            ->map(fn ($a) => [
+                'code' => mb_substr(trim((string) $a['code']), 0, 60),
+                'description' => mb_substr(trim((string) ($a['description'] ?? '')), 0, 120),
+                'isBank' => (bool) ($a['isBank'] ?? false),
+            ])->unique('code')->values()->all();
+
+        $codes = collect($request->input('transactionCodes', []))
+            ->filter(fn ($c) => is_array($c) && trim((string) ($c['code'] ?? '')) !== '')
+            ->map(fn ($c) => [
+                'code' => mb_substr(trim((string) $c['code']), 0, 20),
+                'description' => mb_substr(trim((string) ($c['description'] ?? '')), 0, 120),
+                'isDebit' => (bool) ($c['isDebit'] ?? false),
+            ])->unique('code')->values()->all();
+
+        // An empty answer never wipes a good list
+        if ($accounts) {
+            Cache::forever('sage.cashbook', ['accounts' => $accounts, 'codes' => $codes, 'at' => now()->toIso8601String()]);
+        }
+
+        return response()->json(['success' => true, 'accounts' => count($accounts), 'codes' => count($codes)]);
+    }
+
     public function receiveAck(Request $request)
     {
         try {

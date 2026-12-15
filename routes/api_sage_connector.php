@@ -28,6 +28,10 @@ Route::prefix('api/connector')->middleware(VerifySageConnectorApiKey::class)->gr
     Route::get('/receipts/pending', [SageConnectorController::class, 'getPendingReceipts'])
          ->name('connector.receipts.pending');
 
+    // The cashbook accounts and receipt codes Sage offers, so staff can pick them on the Sage items page
+    Route::post('/cashbook-accounts', [SageConnectorController::class, 'receiveCashbookAccounts'])
+         ->name('connector.cashbook.push');
+
     // ACK endpoint - Connector acknowledges sync results
     Route::post('/ack', [SageConnectorController::class, 'receiveAck'])
          ->name('connector.ack');

@@ -33,6 +33,8 @@ class Sageitemcodes extends Component
 
     public $cashAccount = '';
 
+    public $cashBank = '';
+
     public $cashCode = 'PM';
 
     public $breadcrumbs = [];
@@ -123,8 +125,11 @@ class Sageitemcodes extends Component
             'cashCode' => 'required|string|max:20',
         ], ['cashAccount.required' => 'Type the Sage cash account code.', 'cashCode.required' => 'Type the receipt transaction code (usually PM).']);
 
+        $bankId = (int) $this->cashBank ?: null;
         SageCashAccount::updateOrCreate(
-            ['currency' => strtoupper(trim((string) $this->cashCurrency)) ?: null, 'method' => strtoupper(trim((string) $this->cashMethod)) ?: null],
+            ['currency' => strtoupper(trim((string) $this->cashCurrency)) ?: null, 'bank_id' => $bankId,
+                // A row for a bank is always about bank money
+                'method' => $bankId ? 'BANK' : (strtoupper(trim((string) $this->cashMethod)) ?: null)],
             ['account_code' => $this->clean($this->cashAccount, 60), 'transaction_code' => strtoupper($this->clean($this->cashCode, 20))]);
         $this->reset(['cashAccount']);
         $this->cashCode = 'PM';
@@ -147,7 +152,9 @@ class Sageitemcodes extends Component
             'services' => Otherservice::orderBy('name')->get(['id', 'name']),
             'overrides' => SageItemCode::with('profession')->whereNotNull('profession_id')->orderBy('kind')->orderBy('profession_id')->get(),
             'professions' => Profession::orderBy('name')->get(['id', 'name']),
-            'cashAccounts' => SageCashAccount::orderBy('currency')->orderBy('method')->get(),
+            'cashAccounts' => SageCashAccount::with('bank')->orderBy('bank_id')->orderBy('currency')->orderBy('method')->get(),
+            'banks' => \App\Models\Bank::orderBy('name')->get(['id', 'name']),
+            'cashbook' => \Illuminate\Support\Facades\Cache::get('sage.cashbook'),
             'currencies' => \App\Models\Currency::orderBy('name')->pluck('name')->map(fn ($n) => strtoupper($n))->unique()->values(),
             'methods' => collect(['BANK', 'PAYNOW', 'CASH', 'MANUAL'])
                 ->merge(\App\Models\Suspense::query()->distinct()->pluck('source')->map(fn ($m) => strtoupper((string) $m)))
