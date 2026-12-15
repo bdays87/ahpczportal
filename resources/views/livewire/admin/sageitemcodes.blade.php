@@ -62,31 +62,51 @@
         </div>
     </x-card>
 
-    <x-card title="Cash accounts for receipts" subtitle="Where each receipt is posted in Sage: the cashbook account and the receipt code. The most specific row wins: currency + how it was paid, then currency, then how it was paid, then Any." separator class="mt-5 border border-base-300">
-        <x-alert class="alert-info text-sm mb-4" icon="o-information-circle"
-            title="Type the account exactly as Sage lists it (for example 8400/801/086) and the receipt code (usually PM). A paid invoice is not receipted in Sage until a row matches it; until then the Sage Sync page says which account is missing." />
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-2 items-end">
+    <x-card title="Cash accounts for receipts" subtitle="Where each receipt is posted in Sage: the cashbook account and the receipt code. The most specific row wins: the bank the money came through, then currency + how it was paid, then currency, then how it was paid, then Any." separator class="mt-5 border border-base-300">
+        @php
+            $accountList = collect($cashbook['accounts'] ?? []);
+            $codeList = collect($cashbook['codes'] ?? [])->where('isDebit', false)->values();
+            $describe = $accountList->mapWithKeys(fn ($a) => [$a['code'] => $a['description']]);
+        @endphp
+        @if($accountList->isNotEmpty())
+            <x-alert class="alert-success text-sm mb-4" icon="o-check-circle"
+                title="Sage's cashbook accounts are loaded ({{ $accountList->count() }}, updated {{ \Carbon\Carbon::parse($cashbook['at'])->diffForHumans() }}). Pick one for each currency and way of paying. A paid invoice is not receipted in Sage until a row matches it." />
+        @else
+            <x-alert class="alert-info text-sm mb-4" icon="o-information-circle"
+                title="The list of Sage cashbook accounts has not arrived yet. It is fetched from Sage by the connector (updated connector needed). Until then type the account exactly as Sage lists it, for example 8400/801/086, and the receipt code, usually PM." />
+        @endif
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-2 items-end">
+            <x-select label="Bank" wire:model="cashBank" :options="$banks->map(fn ($b) => ['id' => $b->id, 'name' => $b->name])->all()" option-label="name" option-value="id" placeholder="Any bank" placeholder-value="" />
             <x-select label="Currency" wire:model="cashCurrency" :options="$currencies->map(fn ($c) => ['id' => $c, 'name' => $c])->all()" option-label="name" option-value="id" placeholder="Any" placeholder-value="" />
             <x-select label="Paid by" wire:model="cashMethod" :options="$methods->map(fn ($m) => ['id' => $m, 'name' => $m])->all()" option-label="name" option-value="id" placeholder="Any" placeholder-value="" />
-            <x-input label="Sage cash account" wire:model="cashAccount" placeholder="8400/801/086" />
-            <x-input label="Receipt code" wire:model="cashCode" />
+            @if($accountList->isNotEmpty())
+                <x-select label="Sage cash account" wire:model="cashAccount" :options="$accountList->map(fn ($a) => ['id' => $a['code'], 'name' => $a['code'].($a['description'] ? ' - '.$a['description'] : '')])->all()" option-label="name" option-value="id" placeholder="Choose account" placeholder-value="" />
+            @else
+                <x-input label="Sage cash account" wire:model="cashAccount" placeholder="8400/801/086" />
+            @endif
+            @if($codeList->isNotEmpty())
+                <x-select label="Receipt code" wire:model="cashCode" :options="$codeList->map(fn ($c) => ['id' => $c['code'], 'name' => $c['code'].($c['description'] ? ' - '.$c['description'] : '')])->all()" option-label="name" option-value="id" />
+            @else
+                <x-input label="Receipt code" wire:model="cashCode" />
+            @endif
             <x-button label="Add" icon="o-plus" class="btn-primary" wire:click="addCash" spinner="addCash" />
         </div>
 
         <div class="overflow-x-auto mt-4">
             <table class="table table-sm table-zebra">
-                <thead><tr><th>Currency</th><th>Paid by</th><th>Sage account</th><th>Code</th><th></th></tr></thead>
+                <thead><tr><th>Bank</th><th>Currency</th><th>Paid by</th><th>Sage account</th><th>Code</th><th></th></tr></thead>
                 <tbody>
                     @forelse($cashAccounts as $c)
                         <tr wire:key="cash-{{ $c->id }}">
+                            <td>{{ $c->bank->name ?? 'Any' }}</td>
                             <td>{{ $c->currency ?: 'Any' }}</td>
                             <td>{{ $c->method ?: 'Any' }}</td>
-                            <td class="font-mono">{{ $c->account_code }}</td>
+                            <td><span class="font-mono">{{ $c->account_code }}</span>@if($describe[$c->account_code] ?? null)<div class="text-xs opacity-70">{{ $describe[$c->account_code] }}</div>@endif</td>
                             <td class="font-mono">{{ $c->transaction_code }}</td>
                             <td class="text-right"><x-button icon="o-trash" class="btn-xs btn-error btn-outline" wire:click="removeCash({{ $c->id }})" wire:confirm="Remove this cash account?" /></td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="text-center opacity-60">None yet. Receipts cannot be posted to Sage until at least one row is added.</td></tr>
+                        <tr><td colspan="6" class="text-center opacity-60">None yet. Receipts cannot be posted to Sage until at least one row is added.</td></tr>
                     @endforelse
                 </tbody>
             </table>
