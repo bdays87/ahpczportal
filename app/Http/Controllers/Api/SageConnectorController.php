@@ -179,6 +179,7 @@ class SageConnectorController extends Controller
             $limit = min(max((int) $request->input('limit', 100), 1), 500);
 
             $invoices = Invoice::query()
+                ->with('currency')
                 ->where('status', 'PAID')
                 // Paid or approved recently, or queued by staff
                 ->where(fn ($q) => $q->where('sage_sync_status', 'PENDING')
@@ -204,6 +205,8 @@ class SageConnectorController extends Controller
                         'customerExternalId' => $profession->sage_customer_code,
                         'sageCustomerCode' => $profession->sage_customer_code,
                         'orderDate' => $invoice->created_at->toIso8601String(),
+                        // USD or ZWG, so Chips posts the invoice in the right currency
+                        'currency' => strtoupper((string) ($invoice->currency->name ?? '')) ?: null,
                         // What was paid for, with the portal invoice number, so it can be read in Sage
                         'reference' => rtrim(mb_substr($invoice->invoice_number.' '.$this->purpose($invoice, $item), 0, 40)), // Sage allows 40
                         'source' => $invoice->source,
@@ -279,6 +282,20 @@ class SageConnectorController extends Controller
                         return null;
                     }
 
+                    $method = $receipt->suspense ? strtoupper((string) $receipt->suspense->source) : null;
+                    $currency = strtoupper((string) ($receipt->currency->name ?? ''));
+                    $cash = \App\Models\SageCashAccount::resolve($currency, $method);
+
+                    if (! $cash) {
+                        // Finance has not said which Sage cash account this money goes to. Say so on the receipt and hold it back.
+                        $why = 'No Sage cash account is set for '.($currency ?: 'this currency').($method ? ' / '.$method : '').'. Add it under Sage items.';
+                        if ($receipt->sage_sync_error !== $why) {
+                            $receipt->forceFill(['sage_sync_status' => 'FAILED', 'sage_sync_error' => $why, 'sage_synced_at' => now()->subHours(1)])->save();
+                        }
+
+                        return null;
+                    }
+
                     return [
                         'externalId' => 'RCT-'.$receipt->id,
                         'receiptNumber' => $receipt->receipt_number,
@@ -292,6 +309,8 @@ class SageConnectorController extends Controller
                         // where the money came from, e.g. BANK, PAYNOW, CASH
                         'paymentMethod' => $receipt->suspense ? strtoupper((string) $receipt->suspense->source) : null,
                         'reference' => $this->paymentReference($receipt),
+                        'bankAccount' => $cash->account_code,
+                        'transactionCode' => $cash->transaction_code ?: 'PM',
                     ];
                 })
                 ->filter()
