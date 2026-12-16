@@ -152,9 +152,9 @@ class Sageitemcodes extends Component
     {
         abort_unless(self::allowed('modify'), 403);
 
-        $data = json_decode(trim((string) $this->cashbookPaste), true);
-        if (! is_array($data) || empty($data['accounts'])) {
-            $this->error('That is not Sage\'s list. Paste the whole answer of GET /api/CashbookAccounts, starting with { "accounts": [ ...');
+        $data = SageCashAccount::readCashbookText((string) $this->cashbookPaste);
+        if (is_string($data)) {
+            $this->error($data);
 
             return;
         }
