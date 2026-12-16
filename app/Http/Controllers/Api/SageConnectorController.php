@@ -353,28 +353,9 @@ class SageConnectorController extends Controller
     /** POST /api/connector/cashbook-accounts: remember Sage's cashbook accounts and receipt codes for the Sage items page. */
     public function receiveCashbookAccounts(Request $request)
     {
-        $accounts = collect($request->input('accounts', []))
-            ->filter(fn ($a) => is_array($a) && trim((string) ($a['code'] ?? '')) !== '')
-            ->map(fn ($a) => [
-                'code' => mb_substr(trim((string) $a['code']), 0, 60),
-                'description' => mb_substr(trim((string) ($a['description'] ?? '')), 0, 120),
-                'isBank' => (bool) ($a['isBank'] ?? false),
-            ])->unique('code')->values()->all();
+        [$accounts, $codes] = \App\Models\SageCashAccount::storeCashbook($request->all());
 
-        $codes = collect($request->input('transactionCodes', []))
-            ->filter(fn ($c) => is_array($c) && trim((string) ($c['code'] ?? '')) !== '')
-            ->map(fn ($c) => [
-                'code' => mb_substr(trim((string) $c['code']), 0, 20),
-                'description' => mb_substr(trim((string) ($c['description'] ?? '')), 0, 120),
-                'isDebit' => (bool) ($c['isDebit'] ?? false),
-            ])->unique('code')->values()->all();
-
-        // An empty answer never wipes a good list
-        if ($accounts) {
-            Cache::forever('sage.cashbook', ['accounts' => $accounts, 'codes' => $codes, 'at' => now()->toIso8601String()]);
-        }
-
-        return response()->json(['success' => true, 'accounts' => count($accounts), 'codes' => count($codes)]);
+        return response()->json(['success' => true, 'accounts' => $accounts, 'codes' => $codes]);
     }
 
     public function receiveAck(Request $request)

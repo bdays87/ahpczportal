@@ -75,6 +75,12 @@
             <x-alert class="alert-info text-sm mb-4" icon="o-information-circle"
                 title="The list of Sage cashbook accounts has not arrived yet. It is fetched from Sage by the connector (updated connector needed). Until then type the account exactly as Sage lists it, for example 8400/801/086, and the receipt code, usually PM." />
         @endif
+        <details class="mb-4 border border-base-300 rounded-box p-3" @if($accountList->isEmpty()) open @endif>
+            <summary class="cursor-pointer font-semibold">Load Sage's account list now (no typing)</summary>
+            <p class="text-sm opacity-70 mt-2">Open Sage's API page (Swagger), run <span class="font-mono">GET /api/CashbookAccounts</span>, copy the whole response and paste it here. The accounts then appear as a list to pick from.</p>
+            <x-textarea wire:model="cashbookPaste" rows="4" class="font-mono text-xs mt-2" placeholder='{ "accounts": [ { "code": "8400/801/086", "description": "First Capital Nostro USD", "isBank": true } ], "transactionCodes": [ ... ] }' />
+            <x-button label="Load list" icon="o-arrow-down-tray" class="btn-sm btn-primary mt-2" wire:click="importCashbook" spinner="importCashbook" />
+        </details>
         <div class="grid grid-cols-1 md:grid-cols-6 gap-2 items-end">
             <x-select label="Bank" wire:model="cashBank" :options="$banks->map(fn ($b) => ['id' => $b->id, 'name' => $b->name])->all()" option-label="name" option-value="id" placeholder="Any bank" placeholder-value="" />
             <x-select label="Currency" wire:model="cashCurrency" :options="$currencies->map(fn ($c) => ['id' => $c, 'name' => $c])->all()" option-label="name" option-value="id" placeholder="Any" placeholder-value="" />

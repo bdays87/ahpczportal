@@ -35,6 +35,9 @@ class Sageitemcodes extends Component
 
     public $cashBank = '';
 
+    // Sage's own list, pasted from its CashbookAccounts answer
+    public $cashbookPaste = '';
+
     public $cashCode = 'PM';
 
     public $breadcrumbs = [];
@@ -126,6 +129,14 @@ class Sageitemcodes extends Component
         ], ['cashAccount.required' => 'Type the Sage cash account code.', 'cashCode.required' => 'Type the receipt transaction code (usually PM).']);
 
         $bankId = (int) $this->cashBank ?: null;
+        // When Sage's list is loaded, only an account from that list can be saved: a typing slip would make the receipt fail in Sage
+        $list = \Illuminate\Support\Facades\Cache::get('sage.cashbook');
+        if (! empty($list['accounts']) && ! collect($list['accounts'])->contains('code', trim((string) $this->cashAccount))) {
+            $this->addError('cashAccount', 'Choose an account from the list.');
+
+            return;
+        }
+
         SageCashAccount::updateOrCreate(
             ['currency' => strtoupper(trim((string) $this->cashCurrency)) ?: null, 'bank_id' => $bankId,
                 // A row for a bank is always about bank money
@@ -134,6 +145,23 @@ class Sageitemcodes extends Component
         $this->reset(['cashAccount']);
         $this->cashCode = 'PM';
         $this->success('Saved. Receipts waiting for this account will go to Sage within about a minute.');
+    }
+
+    /** Takes the answer of Sage's GET /api/CashbookAccounts, so account codes are chosen and never typed. */
+    public function importCashbook()
+    {
+        abort_unless(self::allowed('modify'), 403);
+
+        $data = json_decode(trim((string) $this->cashbookPaste), true);
+        if (! is_array($data) || empty($data['accounts'])) {
+            $this->error('That is not Sage\'s list. Paste the whole answer of GET /api/CashbookAccounts, starting with { "accounts": [ ...');
+
+            return;
+        }
+
+        [$accounts, $codes] = SageCashAccount::storeCashbook($data);
+        $this->cashbookPaste = '';
+        $this->success($accounts.' cashbook accounts and '.$codes.' receipt codes loaded. Pick them in the list below.');
     }
 
     public function removeCash($id)
