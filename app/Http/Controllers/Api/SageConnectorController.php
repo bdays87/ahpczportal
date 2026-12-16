@@ -258,7 +258,8 @@ class SageConnectorController extends Controller
 
             $receipts = Receipt::query()
                 ->with('invoice.currency', 'currency', 'suspense')
-                ->where('created_at', '>=', $sinceDate)
+                // Recent receipts, and any that staff queued with Try again, however old
+                ->where(fn ($q) => $q->where('created_at', '>=', $sinceDate)->orWhere('sage_sync_status', 'PENDING'))
                 ->where('amount', '>', 0)
                 ->whereHas('invoice', function ($query) use ($codes) {
                     $query->where('status', 'PAID')
