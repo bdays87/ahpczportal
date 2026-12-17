@@ -258,8 +258,10 @@ class SageConnectorController extends Controller
 
             $receipts = Receipt::query()
                 ->with('invoice.currency', 'currency', 'suspense')
-                // Recent receipts, and any that staff queued with Try again, however old
-                ->where(fn ($q) => $q->where('created_at', '>=', $sinceDate)->orWhere('sage_sync_status', 'PENDING'))
+                // Recent receipts, those whose invoice only now reached Sage (approval can come long after payment),
+                // and any that staff queued with Try again, however old
+                ->where(fn ($q) => $q->where('created_at', '>=', $sinceDate)->orWhere('sage_sync_status', 'PENDING')
+                    ->orWhereHas('invoice', fn ($i) => $i->where('sage_synced_at', '>=', $sinceDate)))
                 ->where('amount', '>', 0)
                 ->whereHas('invoice', function ($query) use ($codes) {
                     $query->where('status', 'PAID')
@@ -273,12 +275,8 @@ class SageConnectorController extends Controller
                 ->limit($limit)
                 ->get()
                 ->map(function ($receipt) use ($codes) {
-                    $profession = Customerprofession::where('customer_id', $receipt->invoice->customer_id)
-                        ->where('sage_sync_status', 'SYNCED')
-                        ->whereNotNull('sage_customer_code')
-                        ->when($codes, fn ($q) => $q->whereIn('sage_customer_code', $codes))
-                        ->orderBy('id')
-                        ->first();
+                    // The same Sage account as the invoice, or Sage cannot allocate the receipt to it
+                    $profession = $receipt->invoice->sageAccount($codes);
 
                     if (! $profession) {
                         return null;

@@ -1,5 +1,7 @@
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#fff;">
 
+    @include('partials.public-notices')
+
     {{--  HERO  --}}
     <section style="background:linear-gradient(135deg,#0ea5e9 0%,#7ec8e3 50%,#38bdf8 100%);min-height:88vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:80px 24px 60px;position:relative;overflow:hidden;">
 
