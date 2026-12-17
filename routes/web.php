@@ -195,6 +195,7 @@ Route::group([
     Route::get('/machines',\App\Livewire\Admin\Machines::class)->name('machines.index');
     Route::get('/datamanagement/institutions/{id}/machines', \App\Livewire\Admin\Institutionmachines::class)->name('institutionmachines.show');
     Route::get('/sagesync', \App\Livewire\Admin\SageSyncStatus::class)->name('sagesync.index');
+    Route::get('/notices', \App\Livewire\Admin\Notices::class)->name('notices.index');
     Route::get('/dataexchange', \App\Livewire\Admin\Dataexchange::class)->name('dataexchange.index');
     Route::get('/export/data/{key}/{format}', [\App\Http\Controllers\ExportController::class, 'dataset'])->whereIn('format', ['pdf', 'xlsx', 'csv', 'txt'])->name('export.data');
     Route::get('/export/template/{key}/{format}', [\App\Http\Controllers\ExportController::class, 'template'])->whereIn('format', ['xlsx', 'csv', 'txt'])->name('export.template');
