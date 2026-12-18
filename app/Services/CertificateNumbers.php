@@ -18,7 +18,23 @@ class CertificateNumbers
         'registration' => 'Registration certificate',
         'student' => 'Student certificate',
         'other' => 'Other services and institutions',
+        'scmlt' => 'State Certified Medical Laboratory Technician',
+        'scbtt' => 'State Certified Blood Transfusion Technician',
     ];
+
+    /** The series a registration certificate's number comes from, by who it is for. */
+    public static function registrationType($profession): string
+    {
+        $name = strtoupper(trim(preg_replace('/\s+/', ' ', (string) ($profession->profession->name ?? ''))));
+        if (str_contains($name, 'STATE CERTIFIED') && str_contains($name, 'MEDICAL LABORATORY TECHNICIAN')) {
+            return 'scmlt';
+        }
+        if (str_contains($name, 'STATE CERTIFIED') && str_contains($name, 'BLOOD TRANSFUSION TECHNICIAN')) {
+            return 'scbtt';
+        }
+
+        return (int) $profession->customertype_id === 3 ? 'student' : 'registration';
+    }
 
     public static function next($year = null, string $type = 'practising'): string
     {

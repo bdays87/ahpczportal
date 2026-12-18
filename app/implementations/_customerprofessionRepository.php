@@ -730,7 +730,7 @@ public function uploadDocument(array $data)
                         // The certificate number is a yearly serial, not the registration number
                         $certificatenumber = \App\Services\CertificateNumbers::isSerial($customerregistration->certificatenumber)
                             ? $customerregistration->certificatenumber
-                            : $this->generalutils->generatecertificatenumber($customerregistration->year, null, $customerregistration->id, $customerprofession->customertype_id == 3 ? 'student' : 'registration');
+                            : $this->generalutils->generatecertificatenumber($customerregistration->year, null, $customerregistration->id, \App\Services\CertificateNumbers::registrationType($customerprofession));
                         $customerregistration->update(['status' => 'APPROVED', 'registrationdate' => date('Y-m-d'), 'user_id' => Auth::user()->id, 'certificatenumber' => $certificatenumber]);
                         // Some imported practitioners have no login; that must not stop the approval
                         $user = $customerprofession->customer->customeruser?->user;

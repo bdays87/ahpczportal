@@ -205,6 +205,10 @@ class Otherapplications extends Component
         try {
             $otherapplication = $this->otherapplicationrepo->getbyuuid($uuid);
             $data = $otherapplication['data'];
+            // Approved before serials existed: it gets its number now
+            if ($data->status === 'APPROVED' && blank($data->certificate_number)) {
+                $data->update(['certificate_number' => \App\Services\CertificateNumbers::next($data->period, 'other')]);
+            }
             $qrcodeSvg = QrCode::size(300)
                 ->format('svg')
                 ->generate('Institution Name:'.$data->tradename."\n Certificate Number:".$data->certificate_number."\n expire date:".$data->certificate_expiry_date."\n verification link:".rtrim(config('certificates.portal_url'), '/').route('registeredinstitutions.index', [], false));
