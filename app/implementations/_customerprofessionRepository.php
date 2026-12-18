@@ -109,7 +109,7 @@ class _customerprofessionRepository implements icustomerprofessionInterface
         $reg = $customerprofession->registration;
         if ($reg && $reg->status === 'APPROVED' && ! \App\Services\CertificateNumbers::isSerial($reg->certificatenumber)
             && (blank($reg->certificatenumber) || $reg->certificatenumber === $customerprofession->registrationnumber || $reg->certificatenumber === $customerprofession->customer?->regnumber)) {
-            $reg->update(['certificatenumber' => $this->generalutils->generatecertificatenumber($reg->year, null, $reg->id)]);
+            $reg->update(['certificatenumber' => $this->generalutils->generatecertificatenumber($reg->year, null, $reg->id, 'student')]);
         }
         $documentrequirements = $this->documentrequirement->with('document')->where('tire_id', $customerprofession->tire_id ?? $customerprofession->profession->tires->first()?->tire_id)->where('customertype_id', $customerprofession->customertype_id)->where('applicationtype_id', 1)->get();
         $uploaddocuments = [];
@@ -730,7 +730,7 @@ public function uploadDocument(array $data)
                         // The certificate number is a yearly serial, not the registration number
                         $certificatenumber = \App\Services\CertificateNumbers::isSerial($customerregistration->certificatenumber)
                             ? $customerregistration->certificatenumber
-                            : $this->generalutils->generatecertificatenumber($customerregistration->year, null, $customerregistration->id);
+                            : $this->generalutils->generatecertificatenumber($customerregistration->year, null, $customerregistration->id, $customerprofession->customertype_id == 3 ? 'student' : 'registration');
                         $customerregistration->update(['status' => 'APPROVED', 'registrationdate' => date('Y-m-d'), 'user_id' => Auth::user()->id, 'certificatenumber' => $certificatenumber]);
                         // Some imported practitioners have no login; that must not stop the approval
                         $user = $customerprofession->customer->customeruser?->user;
@@ -759,7 +759,7 @@ public function uploadDocument(array $data)
                     if ($customerprofessionapplication) {
                         $certificatenumber = \App\Services\CertificateNumbers::isSerial($customerprofessionapplication->certificate_number)
                             ? $customerprofessionapplication->certificate_number
-                            : $this->generalutils->generatecertificatenumber($customerprofessionapplication->year, null, $customerprofessionapplication->id);
+                            : $this->generalutils->generatecertificatenumber($customerprofessionapplication->year, null, $customerprofessionapplication->id, 'practising');
                         $customerprofessionapplication->update(['status' => 'APPROVED', 'approvedby' => Auth::user()->id, 'certificate_number' => $certificatenumber, 'registration_date' => date('Y-m-d'), 'certificate_expiry_date' => date('Y').'-12-31']);
                         $customerprofession->update(['status' => 'APPROVED']);
                         $user = $customerprofession->customer->customeruser?->user;

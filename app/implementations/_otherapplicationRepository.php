@@ -100,7 +100,7 @@ class _otherapplicationRepository implements iotherapplicationInterface
                 $certificatenumber ="";
                 if($otherapplication->otherservice->expiretype == "ANNUAL"){
                     $expirydate = $otherapplication->period . '-12-31';
-                    $certificatenumber = $this->generalutils->generatecertificatenumber($otherapplication->period, $otherapplication->customerprofession->profession->prefix, $otherapplication->id);
+                    $certificatenumber = $this->generalutils->generatecertificatenumber($otherapplication->period, $otherapplication->customerprofession->profession->prefix, $otherapplication->id, 'other');
 
                 }
                 $registrationdate = date('Y-m-d');
