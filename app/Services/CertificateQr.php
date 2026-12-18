@@ -14,13 +14,14 @@ class CertificateQr
 {
     public static function registration(Customerregistration $registration): string
     {
-        $registration->loadMissing('customerprofession.customer');
+        $registration->loadMissing('customerprofession.customer', 'customerprofession.registertype');
         $profession = $registration->customerprofession;
         $number = self::number($profession);
 
         return self::image(implode("\n", [
             'Practitioner: '.self::name($profession),
             'Registration number: '.$number,
+            'Register: '.self::register($profession),
             'Date of registration: '.($registration->registrationdate ? \Carbon\Carbon::parse($registration->registrationdate)->format('d F Y') : ''),
             'Verify: '.self::link($number),
         ]));
@@ -28,7 +29,7 @@ class CertificateQr
 
     public static function practising(Customerapplication $application): string
     {
-        $application->loadMissing('customerprofession.customer');
+        $application->loadMissing('customerprofession.customer', 'customerprofession.registertype');
         $profession = $application->customerprofession;
         $number = self::number($profession);
 
@@ -38,6 +39,7 @@ class CertificateQr
         return self::image(implode("\n", [
             'Practitioner: '.self::name($profession),
             'Registration number: '.$number,
+            'Register: '.self::register($profession),
             'Valid: '.($from ? $from.' to ' : 'until ').$to,
             'Verify: '.self::link($number),
         ]));
@@ -52,6 +54,11 @@ class CertificateQr
     private static function number($profession): string
     {
         return (string) ($profession->registrationnumber ?: $profession->customer->regnumber);
+    }
+
+    private static function register($profession): string
+    {
+        return (string) ($profession->registertype->name ?? '');
     }
 
     private static function name($profession): string
