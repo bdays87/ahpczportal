@@ -79,6 +79,7 @@
             margin-bottom: 2mm;
         }
         .cert-number .prefix { color: #c0392b; font-weight: bold; }
+        .cert-number .serial-red { color: #d00000; font-size: 12pt; font-weight: bold; letter-spacing: 0.3mm; }
 
         .logo-wrap { text-align: center; margin-bottom: 2mm; }
         .logo-wrap img { height: 18mm; width: auto; }
@@ -204,7 +205,7 @@
     <div class="content">
 
         <div class="cert-number">
-            <strong>{{ $data->certificate_number }}</strong>
+            <strong class="serial-red">Serial No. {{ $data->certificate_number }}</strong>
         </div>
 
         <div class="logo-wrap">

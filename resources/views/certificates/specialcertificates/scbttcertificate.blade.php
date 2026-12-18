@@ -60,7 +60,7 @@ body { font-family: "Times New Roman", Times, serif; width: 210mm; height: 297mm
 <table class="wrap">
 <tr>
 <td class="td-top">
-    <div class="serial">Serial No. <span>{{ $data->certificate_number }}</span></div>
+    <div class="serial">Serial No. <span>{{ $data->certificatenumber }}</span></div>
     <div class="title">MEDICAL LABORATORY &amp; CLINICAL<br>SCIENTISTS COUNCIL ZIMBABWE</div>
     <img class="crest" src="./logo/mlcscz.png" alt="Crest">
     <div class="cert-type">STATE CERTIFIED BLOOD TRANSFUSION TECHNICIAN CERTIFICATE</div>
@@ -105,7 +105,7 @@ body { font-family: "Times New Roman", Times, serif; width: 210mm; height: 297mm
     <td class="date-cell">
         <div class="date-line">{{ \Carbon\Carbon::parse($data->registration_date)->format('d F Y') }}</div>
         <div class="date-label">Date</div>
-         <div class="scmlt-cell" style="text-align: left">SCBTT:</div>
+         <div class="scmlt-cell" style="text-align: left">Reg No: {{ $data->customerprofession->registrationnumber ?: $data->customerprofession->customer->regnumber }}</div>
     </td>
 
     </tr>

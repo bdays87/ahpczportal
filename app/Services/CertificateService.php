@@ -34,6 +34,7 @@ class CertificateService
                 throw new \RuntimeException($check['message']);
             }
         }
+        self::ensureSerial($registration);
         $qr = CertificateQr::registration($registration);
 
         if (config('generalutils.client') == 'AHPCZ') {
@@ -43,6 +44,20 @@ class CertificateService
         }
 
         return Pdf::loadView($view, ['qrcode' => $qr, 'data' => $registration])->output();
+    }
+
+    /** An approved certificate that was approved before serials existed gets its number the first time it is printed. */
+    public static function ensureSerial(Customerregistration $registration): void
+    {
+        $profession = $registration->customerprofession;
+        $type = CertificateNumbers::registrationType($profession);
+        if ($registration->status !== 'APPROVED' || ! in_array($type, ['scmlt', 'scbtt'], true) || CertificateNumbers::isSerial($registration->certificatenumber)) {
+            return;
+        }
+        $old = trim((string) $registration->certificatenumber);
+        if ($old === '' || $old === $profession->registrationnumber || $old === $profession->customer?->regnumber) {
+            $registration->update(['certificatenumber' => CertificateNumbers::next($registration->year, $type)]);
+        }
     }
 
     public function practisingPdf(Customerapplication $application, bool $count = true): string

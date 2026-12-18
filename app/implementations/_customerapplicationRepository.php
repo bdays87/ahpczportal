@@ -70,7 +70,7 @@ class _customerapplicationRepository implements icustomerapplicationInterface
             if (! $cpd['met']) {
                 return ['status' => 'error', 'message' => \App\Services\CpdRequirement::message($cpd)];
             }
-            $certificatenumber = $this->generalutils->generatecertificatenumber($customerapplication->year, $customerapplication->customerprofession->profession->prefix, $customerapplication->id);
+            $certificatenumber = $this->generalutils->generatecertificatenumber($customerapplication->year, $customerapplication->customerprofession->profession->prefix, $customerapplication->id, 'practising');
             $customerapplication->update(['status' => 'APPROVED', 'approvedby' => Auth::user()->id, 'certificate_number' => $certificatenumber, 'registration_date' => date('Y-m-d'), 'certificate_expiry_date' => date('Y').'-12-31']);
         } elseif ($data['status'] == 'REJECTED') {
             $customerapplication->update(['status' => 'REJECTED', 'approvedby' => Auth::user()->id, 'comment' => $data['comment']]);
